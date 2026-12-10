@@ -1,0 +1,76 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/checkin/checkin_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/messages/messages_screen.dart';
+import '../features/resources/resources_screen.dart';
+import '../features/settings/settings_screen.dart';
+import 'shell.dart';
+
+/// Routes de l'application (navigation shell à 5 onglets).
+///
+/// Extension future : deep links locaux (ex. ouvrir une conversation),
+/// sans dépendre d'un backend.
+final GoRouter appRouter = GoRouter(
+  initialLocation: '/home',
+  routes: [
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) {
+        return AppShell(navigationShell: navigationShell);
+      },
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/home',
+              name: 'home',
+              builder: (context, state) => const HomeScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/messages',
+              name: 'messages',
+              builder: (context, state) => const MessagesScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/resources',
+              name: 'resources',
+              builder: (context, state) => const ResourcesScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/checkin',
+              name: 'checkin',
+              builder: (context, state) => const CheckinScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/settings',
+              name: 'settings',
+              builder: (context, state) => const SettingsScreen(),
+            ),
+          ],
+        ),
+      ],
+    ),
+  ],
+  errorBuilder: (context, state) => Scaffold(
+    body: Center(
+      child: Text('Page introuvable : ${state.uri}'),
+    ),
+  ),
+);
