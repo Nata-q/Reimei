@@ -1,0 +1,103 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+
+part 'database.g.dart';
+
+/// Tables Drift — stockage local offline-first.
+///
+/// Principes :
+/// - pas de sync serveur dans le MVP ;
+/// - les colonnes sensibles (messages) stockent du ciphertext ;
+/// - l'identité locale est une ligne unique (bootstrap au 1er lancement).
+///
+/// Extension sync : ajouter une table outbox / vector clock si besoin
+/// de réconciliation entre appareils du même cercle.
+
+/// Table Drift pour l'identité locale (nom distinct du modèle domaine
+/// [LocalIdentity] dans `core/models/identity.dart`).
+class StoredIdentities extends Table {
+  TextColumn get id => text()();
+  TextColumn get displayName => text()();
+  /// Empreinte publique (hex) — la clé privée ira en secure storage plus tard.
+  TextColumn get publicKeyFingerprint => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class Conversations extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class Messages extends Table {
+  TextColumn get id => text()();
+  TextColumn get conversationId => text().references(Conversations, #id)();
+  TextColumn get senderId => text()();
+  /// Ciphertext opaque (blob).
+  BlobColumn get ciphertext => blob()();
+  IntColumn get deliveryState =>
+      integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class Resources extends Table {
+  TextColumn get id => text()();
+  /// 0 = surplus, 1 = besoin
+  IntColumn get kind => integer()();
+  IntColumn get category => integer()();
+  TextColumn get title => text()();
+  TextColumn get notes => text().nullable()();
+  TextColumn get approxLocationLabel => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class Checkins extends Table {
+  TextColumn get id => text()();
+  TextColumn get identityId => text()();
+  /// Voir [CheckinStatusKind] index.
+  IntColumn get status => integer()();
+  TextColumn get approxLocationLabel => text().nullable()();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DriftDatabase(
+  tables: [
+    StoredIdentities,
+    Conversations,
+    Messages,
+    Resources,
+    Checkins,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
+
+  @override
+  int get schemaVersion => 1;
+
+  static QueryExecutor _open() {
+    return driftDatabase(
+      name: 'reimei',
+      native: const DriftNativeOptions(
+        databaseDirectory: getApplicationSupportDirectory,
+      ),
+    );
+  }
+}

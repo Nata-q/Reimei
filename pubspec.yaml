@@ -1,0 +1,48 @@
+name: reimei
+description: >
+  Application mobile gratuite/open source pour situations de crise :
+  messagerie E2E offline-first, ressources locales, check-in cercle de confiance.
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # UI Material (Flutter 3.47+ : package dédié)
+  material_ui: ^1.1.0
+
+  # State management
+  flutter_riverpod: ^2.6.1
+  riverpod: ^2.6.1
+
+  # Navigation
+  go_router: ^15.1.2
+
+  # Stockage local SQLite (offline-first)
+  drift: ^2.26.1
+  drift_flutter: ^0.2.4
+  path_provider: ^2.1.5
+  path: ^1.9.1
+
+  # Chiffrement E2E (messages)
+  cryptography: ^2.7.0
+
+  # Utilitaires
+  uuid: ^4.5.1
+  intl: ^0.20.2
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.26.1
+  build_runner: ^2.4.15
+
+flutter:
+  uses-material-design: true
