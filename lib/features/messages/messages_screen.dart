@@ -5,46 +5,50 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/storage/database.dart';
 
-/// Liste des conversations locales (Drift via [messagesRepositoryProvider]).
+/// Conversations locales (Drift), invalidable pour refresh.
 final conversationsProvider = FutureProvider<List<Conversation>>((ref) {
   return ref.watch(messagesRepositoryProvider).getConversations();
 });
 
+/// Liste des conversations + création via FAB.
 class MessagesScreen extends ConsumerWidget {
   const MessagesScreen({super.key});
 
-  Future<void> _createConversation(BuildContext context, WidgetRef ref) async {
-    final titleCtrl = TextEditingController();
+  Future<void> _promptCreate(BuildContext context, WidgetRef ref) async {
+    final controller = TextEditingController();
     final title = await showDialog<String>(
       context: context,
-      builder: (ctx) {
+      builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Nouvelle conversation'),
           content: TextField(
-            controller: titleCtrl,
+            controller: controller,
             autofocus: true,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
               labelText: 'Titre',
-              hintText: 'Ex. Voisins / famille…',
               border: OutlineInputBorder(),
             ),
-            onSubmitted: (value) => Navigator.of(ctx).pop(value.trim()),
+            onSubmitted: (value) {
+              Navigator.of(dialogContext).pop(value.trim());
+            },
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
+              onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('Annuler'),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(titleCtrl.text.trim()),
+              onPressed: () {
+                Navigator.of(dialogContext).pop(controller.text.trim());
+              },
               child: const Text('Créer'),
             ),
           ],
         );
       },
     );
-    titleCtrl.dispose();
+    controller.dispose();
 
     if (title == null || title.isEmpty) return;
 
@@ -52,33 +56,29 @@ class MessagesScreen extends ConsumerWidget {
     ref.invalidate(conversationsProvider);
   }
 
+  void _openConversation(BuildContext context, Conversation conversation) {
+    final encodedTitle = Uri.encodeComponent(conversation.title);
+    context.push('/messages/${conversation.id}?title=$encodedTitle');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncConversations = ref.watch(conversationsProvider);
+    final conversationsAsync = ref.watch(conversationsProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Messages'),
-        actions: [
-          IconButton(
-            tooltip: 'Actualiser',
-            onPressed: () => ref.invalidate(conversationsProvider),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Messages')),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _createConversation(context, ref),
+        onPressed: () => _promptCreate(context, ref),
         child: const Icon(Icons.add),
       ),
-      body: asyncConversations.when(
+      body: conversationsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              'Impossible de charger les conversations.\n$error',
+              'Erreur de chargement : $error',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.error,
@@ -89,76 +89,33 @@ class MessagesScreen extends ConsumerWidget {
         data: (conversations) {
           if (conversations.isEmpty) {
             return Center(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 88),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.forum_outlined,
-                      size: 40,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Aucune conversation',
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Créez une conversation pour démarrer '
-                      '(stockage local Drift).',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+              child: Text(
+                'Aucune conversation',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             );
           }
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(conversationsProvider);
-              await ref.read(conversationsProvider.future);
+          return ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+            itemCount: conversations.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final conversation = conversations[index];
+              return Card(
+                child: ListTile(
+                  leading: const Icon(Icons.chat_bubble_outline),
+                  title: Text(conversation.title),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openConversation(context, conversation),
+                ),
+              );
             },
-            child: ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-              itemCount: conversations.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final conversation = conversations[index];
-                return Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.chat_bubble_outline),
-                    title: Text(conversation.title),
-                    subtitle: Text(
-                      'Mis à jour ${_formatWhen(conversation.updatedAt)}',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      final title = Uri.encodeComponent(conversation.title);
-                      context.push(
-                        '/messages/${conversation.id}?title=$title',
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
           );
         },
       ),
     );
   }
-}
-
-String _formatWhen(DateTime dt) {
-  final local = dt.toLocal();
-  final hh = local.hour.toString().padLeft(2, '0');
-  final mm = local.minute.toString().padLeft(2, '0');
-  return '${local.day}/${local.month}/${local.year} $hh:$mm';
 }
