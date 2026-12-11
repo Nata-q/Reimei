@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/checkin/checkin_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/messages/conversation_screen.dart';
 import '../features/messages/messages_screen.dart';
 import '../features/resources/resources_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -35,6 +36,21 @@ final GoRouter appRouter = GoRouter(
               path: '/messages',
               name: 'messages',
               builder: (context, state) => const MessagesScreen(),
+              routes: [
+                GoRoute(
+                  path: ':conversationId',
+                  name: 'conversation',
+                  builder: (context, state) {
+                    final id = state.pathParameters['conversationId']!;
+                    final title = state.uri.queryParameters['title'] ??
+                        'Conversation';
+                    return ConversationScreen(
+                      conversationId: id,
+                      title: Uri.decodeComponent(title),
+                    );
+                  },
+                ),
+              ],
             ),
           ],
         ),

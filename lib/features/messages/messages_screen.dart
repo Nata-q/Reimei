@@ -1,111 +1,164 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../core/mesh/mesh_transport.dart';
 import '../../core/providers.dart';
+import '../../core/storage/database.dart';
 
-/// Messagerie E2E — écran placeholder + actions stub.
-///
-/// Prêt : navigation, structure, accroches services.
-/// Stub : pas encore de conversations Drift / envoi réel chiffré.
+/// Liste des conversations locales (Drift via [messagesRepositoryProvider]).
+final conversationsProvider = FutureProvider<List<Conversation>>((ref) {
+  return ref.watch(messagesRepositoryProvider).getConversations();
+});
+
 class MessagesScreen extends ConsumerWidget {
   const MessagesScreen({super.key});
 
-  Future<void> _demoSend(WidgetRef ref, BuildContext context) async {
-    final mesh = ref.read(meshTransportProvider);
-    await mesh.start();
-    await mesh.send(
-      MeshPacket(
-        id: 'demo-${DateTime.now().millisecondsSinceEpoch}',
-        type: 'message',
-        payload: const [1, 2, 3],
-        createdAt: DateTime.now(),
-      ),
+  Future<void> _createConversation(BuildContext context, WidgetRef ref) async {
+    final titleCtrl = TextEditingController();
+    final title = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text('Nouvelle conversation'),
+          content: TextField(
+            controller: titleCtrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Titre',
+              hintText: 'Ex. Voisins / famille…',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (value) => Navigator.of(ctx).pop(value.trim()),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(titleCtrl.text.trim()),
+              child: const Text('Créer'),
+            ),
+          ],
+        );
+      },
     );
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Paquet mesh envoyé via stub (écho local).'),
-        ),
-      );
-    }
+    titleCtrl.dispose();
+
+    if (title == null || title.isEmpty) return;
+
+    await ref.read(messagesRepositoryProvider).createConversation(title);
+    ref.invalidate(conversationsProvider);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Référence volontaire pour documenter le point d'extension crypto.
-    ref.watch(cryptoServiceProvider);
+    final asyncConversations = ref.watch(conversationsProvider);
+    final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Messages')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _demoSend(ref, context),
-        icon: const Icon(Icons.send_outlined),
-        label: const Text('Tester mesh stub'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 88),
-        children: [
-          Text(
-            'Messagerie chiffrée offline-first',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Les messages seront chiffrés avec [CryptoService] puis '
-            'persistés (ciphertext) dans Drift et propagés via [MeshTransport].',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-          ),
-          const SizedBox(height: 24),
-          const _EmptyHint(
-            icon: Icons.forum_outlined,
-            title: 'Aucune conversation',
-            detail:
-                'Placeholder MVP — brancher la table Conversations / Messages.',
+      appBar: AppBar(
+        title: const Text('Messages'),
+        actions: [
+          IconButton(
+            tooltip: 'Actualiser',
+            onPressed: () => ref.invalidate(conversationsProvider),
+            icon: const Icon(Icons.refresh),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _createConversation(context, ref),
+        child: const Icon(Icons.add),
+      ),
+      body: asyncConversations.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              'Impossible de charger les conversations.\n$error',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ),
+        ),
+        data: (conversations) {
+          if (conversations.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 88),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.forum_outlined,
+                      size: 40,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Aucune conversation',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Créez une conversation pour démarrer '
+                      '(stockage local Drift).',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(conversationsProvider);
+              await ref.read(conversationsProvider.future);
+            },
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+              itemCount: conversations.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final conversation = conversations[index];
+                return Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.chat_bubble_outline),
+                    title: Text(conversation.title),
+                    subtitle: Text(
+                      'Mis à jour ${_formatWhen(conversation.updatedAt)}',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      final title = Uri.encodeComponent(conversation.title);
+                      context.push(
+                        '/messages/${conversation.id}?title=$title',
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          );
+        },
       ),
     );
   }
 }
 
-class _EmptyHint extends StatelessWidget {
-  const _EmptyHint({
-    required this.icon,
-    required this.title,
-    required this.detail,
-  });
-
-  final IconData icon;
-  final String title;
-  final String detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Icon(icon, size: 40, color: theme.colorScheme.primary),
-            const SizedBox(height: 12),
-            Text(title, style: theme.textTheme.titleSmall),
-            const SizedBox(height: 6),
-            Text(
-              detail,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+String _formatWhen(DateTime dt) {
+  final local = dt.toLocal();
+  final hh = local.hour.toString().padLeft(2, '0');
+  final mm = local.minute.toString().padLeft(2, '0');
+  return '${local.day}/${local.month}/${local.year} $hh:$mm';
 }
