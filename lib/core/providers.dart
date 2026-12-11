@@ -5,12 +5,18 @@ import 'mesh/mesh_transport.dart';
 import 'mesh/stub_mesh_transport.dart';
 import 'models/identity.dart';
 import 'storage/database.dart';
+import 'storage/messages_repository.dart';
 
 /// Base SQLite Drift (une instance app-wide).
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
   ref.onDispose(db.close);
   return db;
+});
+
+/// Repository Drift conversations / messages.
+final messagesRepositoryProvider = Provider<MessagesRepository>((ref) {
+  return MessagesRepository(ref.watch(appDatabaseProvider));
 });
 
 /// Chiffrement E2E.
