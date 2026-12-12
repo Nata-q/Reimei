@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
 import '../../core/storage/database.dart';
-import 'messages_screen.dart' show conversationsProvider;
 
 /// Messages d'une conversation (refresh via invalidate).
 final conversationMessagesProvider =

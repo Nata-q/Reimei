@@ -5,12 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/storage/database.dart';
 
-/// Conversations locales (Drift), invalidable pour refresh.
-final conversationsProvider = FutureProvider<List<Conversation>>((ref) {
-  return ref.watch(messagesRepositoryProvider).getConversations();
-});
-
 /// Liste des conversations + création via FAB.
+///
+/// Dépend de [messagesRepositoryProvider] / [conversationsProvider]
+/// définis dans `lib/core/providers.dart`.
 class MessagesScreen extends ConsumerWidget {
   const MessagesScreen({super.key});
 

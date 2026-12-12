@@ -19,6 +19,11 @@ final messagesRepositoryProvider = Provider<MessagesRepository>((ref) {
   return MessagesRepository(ref.watch(appDatabaseProvider));
 });
 
+/// Liste des conversations (refresh via [Ref.invalidate]).
+final conversationsProvider = FutureProvider<List<Conversation>>((ref) {
+  return ref.watch(messagesRepositoryProvider).getConversations();
+});
+
 /// Chiffrement E2E.
 final cryptoServiceProvider = Provider<CryptoService>((ref) {
   return CryptoService();
