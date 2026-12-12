@@ -38,10 +38,10 @@ final GoRouter appRouter = GoRouter(
               builder: (context, state) => const MessagesScreen(),
               routes: [
                 GoRoute(
-                  path: ':conversationId',
+                  path: ':id',
                   name: 'conversation',
                   builder: (context, state) {
-                    final id = state.pathParameters['conversationId']!;
+                    final id = state.pathParameters['id']!;
                     final title = state.uri.queryParameters['title'] ??
                         'Conversation';
                     return ConversationScreen(

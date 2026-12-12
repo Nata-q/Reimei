@@ -13,72 +13,39 @@ final conversationMessagesProvider =
 });
 
 /// Fil de discussion local + champ d'envoi.
-class ConversationScreen extends ConsumerStatefulWidget {
+class ConversationScreen extends ConsumerWidget {
   const ConversationScreen({
     required this.conversationId,
-    required this.title,
+    this.title = 'Conversation',
     super.key,
   });
 
   final String conversationId;
   final String title;
 
-  @override
-  ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
-}
-
-class _ConversationScreenState extends ConsumerState<ConversationScreen> {
-  final _textCtrl = TextEditingController();
-  final _scrollCtrl = ScrollController();
-  var _sending = false;
-
   static const _localSenderId = 'local-placeholder';
 
-  @override
-  void dispose() {
-    _textCtrl.dispose();
-    _scrollCtrl.dispose();
-    super.dispose();
-  }
+  Future<void> _send(WidgetRef ref, String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
 
-  Future<void> _send() async {
-    final text = _textCtrl.text.trim();
-    if (text.isEmpty || _sending) return;
-
-    setState(() => _sending = true);
-    try {
-      await ref.read(messagesRepositoryProvider).sendMessage(
-            widget.conversationId,
-            text,
-            _localSenderId,
-          );
-      _textCtrl.clear();
-      ref.invalidate(conversationMessagesProvider(widget.conversationId));
-      // La liste des conversations doit refléter le nouvel updatedAt.
-      ref.invalidate(conversationsProvider);
-      await ref.read(
-        conversationMessagesProvider(widget.conversationId).future,
-      );
-      if (_scrollCtrl.hasClients) {
-        await _scrollCtrl.animateTo(
-          _scrollCtrl.position.maxScrollExtent + 80,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
+    await ref.read(messagesRepositoryProvider).sendMessage(
+          conversationId,
+          trimmed,
+          _localSenderId,
         );
-      }
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
+    ref.invalidate(conversationMessagesProvider(conversationId));
+    ref.invalidate(conversationsProvider);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final asyncMessages =
-        ref.watch(conversationMessagesProvider(widget.conversationId));
+        ref.watch(conversationMessagesProvider(conversationId));
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: Text(title)),
       body: Column(
         children: [
           Expanded(
@@ -109,7 +76,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 }
 
                 return ListView.builder(
-                  controller: _scrollCtrl,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
@@ -160,48 +126,78 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               },
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _textCtrl,
-                      minLines: 1,
-                      maxLines: 4,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Écrire un message…',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      onSubmitted: (_) => _send(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: _sending ? null : _send,
-                    icon: _sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          _MessageComposer(onSend: (text) => _send(ref, text)),
         ],
       ),
     );
   }
 }
 
-/// Décode le placeholder ciphertext (utf8) pour l'affichage MVP.
+class _MessageComposer extends StatefulWidget {
+  const _MessageComposer({required this.onSend});
+
+  final Future<void> Function(String text) onSend;
+
+  @override
+  State<_MessageComposer> createState() => _MessageComposerState();
+}
+
+class _MessageComposerState extends State<_MessageComposer> {
+  final _controller = TextEditingController();
+  var _sending = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_sending) return;
+    final text = _controller.text;
+    setState(() => _sending = true);
+    try {
+      await widget.onSend(text);
+      _controller.clear();
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                minLines: 1,
+                maxLines: 4,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  hintText: 'Écrire un message…',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onSubmitted: (_) => _submit(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: _sending ? null : _submit,
+              child: const Text('Envoyer'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 String _decodePreview(List<int> ciphertext) {
   try {
     return utf8.decode(ciphertext);
