@@ -5,14 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/storage/database.dart';
 
+/// Alias local (même instance que [conversationsProvider]).
+final _conversationsProvider = conversationsProvider;
+
 /// Liste des conversations + création via FAB.
-///
-/// Dépend de [messagesRepositoryProvider] / [conversationsProvider]
-/// définis dans `lib/core/providers.dart`.
 class MessagesScreen extends ConsumerWidget {
   const MessagesScreen({super.key});
 
-  Future<void> _promptCreate(BuildContext context, WidgetRef ref) async {
+  /// Dialog titre → insert Drift → refresh liste.
+  Future<void> _createConversation(BuildContext context, WidgetRef ref) async {
     final controller = TextEditingController();
     final title = await showDialog<String>(
       context: context,
@@ -50,8 +51,15 @@ class MessagesScreen extends ConsumerWidget {
 
     if (title == null || title.isEmpty) return;
 
-    await ref.read(messagesRepositoryProvider).createConversation(title);
-    ref.invalidate(conversationsProvider);
+    try {
+      await ref.read(messagesRepositoryProvider).createConversation(title);
+      ref.invalidate(_conversationsProvider);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Création impossible : $error')),
+      );
+    }
   }
 
   void _openConversation(BuildContext context, Conversation conversation) {
@@ -61,13 +69,13 @@ class MessagesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final conversationsAsync = ref.watch(conversationsProvider);
+    final conversationsAsync = ref.watch(_conversationsProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Messages')),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _promptCreate(context, ref),
+        onPressed: () => _createConversation(context, ref),
         child: const Icon(Icons.add),
       ),
       body: conversationsAsync.when(
