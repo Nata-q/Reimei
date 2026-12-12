@@ -98,6 +98,12 @@ class AppDatabase extends _$AppDatabase {
       native: const DriftNativeOptions(
         databaseDirectory: getApplicationSupportDirectory,
       ),
+      // Requis pour `flutter run -d chrome/edge` (sinon erreur web parameter).
+      // Assets à servir depuis /web : sqlite3.wasm + drift_worker.js
+      web: DriftWebOptions(
+        sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+        driftWorker: Uri.parse('drift_worker.js'),
+      ),
     );
   }
 }
