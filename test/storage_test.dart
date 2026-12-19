@@ -44,8 +44,15 @@ void main() {
 
   test('ressource et check-in persistent', () async {
     final resources = ResourcesRepository(db);
-    await resources.add(kind: ResourceKind.surplus, title: 'Piles AA');
-    expect(await resources.getAll(), hasLength(1));
+    await resources.add(
+      kind: ResourceKind.surplus,
+      title: '6 bouteilles',
+      category: ResourceCategory.water,
+    );
+    final stored = await resources.getAll();
+    expect(stored, hasLength(1));
+    expect(stored.first.category, ResourceCategory.water.index);
+    expect(stored.first.title, '6 bouteilles');
 
     final identity = await IdentityRepository(db).loadOrCreate();
     final checkins = CheckinsRepository(db);

@@ -20,13 +20,14 @@ class ResourcesRepository {
   Future<void> add({
     required ResourceKind kind,
     required String title,
+    required ResourceCategory category,
     String? notes,
   }) {
     return _db.into(_db.resources).insert(
           ResourcesCompanion.insert(
             id: _uuid.v4(),
             kind: kind.index,
-            category: ResourceCategory.other.index,
+            category: category.index,
             title: title,
             notes: Value(notes),
             createdAt: DateTime.now(),

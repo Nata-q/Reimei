@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/resource_item.dart';
 import '../../core/providers.dart';
+import '../../core/storage/database.dart';
+import 'resource_category_icon.dart';
 
 /// Ressources locales (surplus / besoin) persistées dans Drift.
 class ResourcesScreen extends ConsumerStatefulWidget {
@@ -26,6 +28,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
       await ref.read(resourcesRepositoryProvider).add(
             kind: result.kind,
             title: result.title,
+            category: result.category,
             notes: result.notes,
           );
       ref.invalidate(resourcesProvider);
@@ -86,36 +89,22 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
                 final items = all
                     .where((e) => e.kind == _filter.index)
                     .toList(growable: false);
-                if (items.isEmpty) {
-                  return Center(
-                    child: Text(
-                      'Aucune annonce',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  );
-                }
-                return ListView.separated(
+                return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return Card(
-                      child: ListTile(
-                        title: Text(item.title),
-                        subtitle: item.notes == null || item.notes!.isEmpty
-                            ? null
-                            : Text(item.notes!),
-                        trailing: Icon(
-                          item.kind == ResourceKind.surplus.index
-                              ? Icons.inventory_2_outlined
-                              : Icons.priority_high,
-                        ),
+                  children: [
+                    for (final category in kPrincipalResourceCategories)
+                      _CategorySection(
+                        category: category,
+                        items: items
+                            .where(
+                              (item) =>
+                                  resourceCategoryFromIndex(item.category)
+                                      .principalGroup ==
+                                  category,
+                            )
+                            .toList(growable: false),
                       ),
-                    );
-                  },
+                  ],
                 );
               },
             ),
@@ -126,15 +115,95 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
   }
 }
 
+class _CategorySection extends StatelessWidget {
+  const _CategorySection({
+    required this.category,
+    required this.items,
+  });
+
+  final ResourceCategory category;
+  final List<Resource> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                ResourceCategoryIcon(category: category, size: 32),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    category.labelFr,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${items.length}',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 38, bottom: 4),
+              child: Text(
+                'Aucun article',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            )
+          else
+            ...items.map((item) {
+              final notes = item.notes;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Card(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 2,
+                    ),
+                    leading: ResourceCategoryIcon(
+                      category: resourceCategoryFromIndex(item.category),
+                      size: 22,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    title: Text(item.title),
+                    subtitle: notes == null || notes.isEmpty ? null : Text(notes),
+                  ),
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+}
+
 class _NewResource {
   const _NewResource({
     required this.title,
     required this.kind,
+    required this.category,
     this.notes,
   });
 
   final String title;
   final ResourceKind kind;
+  final ResourceCategory category;
   final String? notes;
 }
 
@@ -149,6 +218,7 @@ class _AddResourceDialogState extends State<_AddResourceDialog> {
   final _titleCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
   ResourceKind _kind = ResourceKind.surplus;
+  ResourceCategory _category = ResourceCategory.water;
 
   @override
   void dispose() {
@@ -165,6 +235,7 @@ class _AddResourceDialogState extends State<_AddResourceDialog> {
       _NewResource(
         title: title,
         kind: _kind,
+        category: _category,
         notes: notes.isEmpty ? null : notes,
       ),
     );
@@ -174,44 +245,72 @@ class _AddResourceDialogState extends State<_AddResourceDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Nouvelle ressource'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _titleCtrl,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Titre',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          SegmentedButton<ResourceKind>(
-            segments: const [
-              ButtonSegment(
-                value: ResourceKind.surplus,
-                label: Text('Surplus'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _titleCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Article',
+                border: OutlineInputBorder(),
               ),
-              ButtonSegment(
-                value: ResourceKind.need,
-                label: Text('Besoin'),
-              ),
-            ],
-            selected: {_kind},
-            onSelectionChanged: (value) {
-              setState(() => _kind = value.first);
-            },
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _notesCtrl,
-            maxLines: 2,
-            decoration: const InputDecoration(
-              labelText: 'Notes (optionnel)',
-              border: OutlineInputBorder(),
             ),
-          ),
-        ],
+            const SizedBox(height: 12),
+            Text(
+              'Catégorie',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final category in kPrincipalResourceCategories)
+                  ChoiceChip(
+                    selected: _category == category,
+                    showCheckmark: false,
+                    avatar: ResourceCategoryIcon(
+                      category: category,
+                      size: 20,
+                    ),
+                    label: Text(category.labelFr),
+                    onSelected: (_) {
+                      setState(() => _category = category);
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<ResourceKind>(
+              segments: const [
+                ButtonSegment(
+                  value: ResourceKind.surplus,
+                  label: Text('Surplus'),
+                ),
+                ButtonSegment(
+                  value: ResourceKind.need,
+                  label: Text('Besoin'),
+                ),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (value) {
+                setState(() => _kind = value.first);
+              },
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _notesCtrl,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Notes (optionnel)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
