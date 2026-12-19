@@ -58,6 +58,8 @@ class Resources extends Table {
   TextColumn get title => text()();
   TextColumn get notes => text().nullable()();
   TextColumn get approxLocationLabel => text().nullable()();
+  /// Quantité de l'article (surplus ou besoin).
+  IntColumn get quantity => integer().withDefault(const Constant(1))();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
@@ -90,7 +92,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (migrator) => migrator.createAll(),
+        onUpgrade: (migrator, from, to) async {
+          if (from < 2) {
+            await migrator.addColumn(resources, resources.quantity);
+          }
+        },
+      );
 
   /// Ouvre SQLite : fichier local (Android/desktop) ou WASM (Chrome).
   ///

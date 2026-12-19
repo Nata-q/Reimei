@@ -53,6 +53,15 @@ void main() {
     expect(stored, hasLength(1));
     expect(stored.first.category, ResourceCategory.water.index);
     expect(stored.first.title, '6 bouteilles');
+    expect(stored.first.quantity, 1);
+
+    await resources.adjustQuantity(stored.first.id, 2);
+    await resources.adjustQuantity(stored.first.id, -1);
+    final adjusted = await resources.getAll();
+    expect(adjusted.first.quantity, 2);
+
+    await resources.adjustQuantity(stored.first.id, -5);
+    expect((await resources.getAll()).first.quantity, 0);
 
     final identity = await IdentityRepository(db).loadOrCreate();
     final checkins = CheckinsRepository(db);

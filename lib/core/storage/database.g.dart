@@ -1089,6 +1089,18 @@ class $ResourcesTable extends Resources
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1108,6 +1120,7 @@ class $ResourcesTable extends Resources
     title,
     notes,
     approxLocationLabel,
+    quantity,
     createdAt,
   ];
   @override
@@ -1166,6 +1179,12 @@ class $ResourcesTable extends Resources
         ),
       );
     }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1207,6 +1226,10 @@ class $ResourcesTable extends Resources
         DriftSqlType.string,
         data['${effectivePrefix}approx_location_label'],
       ),
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1229,6 +1252,9 @@ class Resource extends DataClass implements Insertable<Resource> {
   final String title;
   final String? notes;
   final String? approxLocationLabel;
+
+  /// Quantité de l'article (surplus ou besoin).
+  final int quantity;
   final DateTime createdAt;
   const Resource({
     required this.id,
@@ -1237,6 +1263,7 @@ class Resource extends DataClass implements Insertable<Resource> {
     required this.title,
     this.notes,
     this.approxLocationLabel,
+    required this.quantity,
     required this.createdAt,
   });
   @override
@@ -1252,6 +1279,7 @@ class Resource extends DataClass implements Insertable<Resource> {
     if (!nullToAbsent || approxLocationLabel != null) {
       map['approx_location_label'] = Variable<String>(approxLocationLabel);
     }
+    map['quantity'] = Variable<int>(quantity);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -1268,6 +1296,7 @@ class Resource extends DataClass implements Insertable<Resource> {
       approxLocationLabel: approxLocationLabel == null && nullToAbsent
           ? const Value.absent()
           : Value(approxLocationLabel),
+      quantity: Value(quantity),
       createdAt: Value(createdAt),
     );
   }
@@ -1286,6 +1315,7 @@ class Resource extends DataClass implements Insertable<Resource> {
       approxLocationLabel: serializer.fromJson<String?>(
         json['approxLocationLabel'],
       ),
+      quantity: serializer.fromJson<int>(json['quantity']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1299,6 +1329,7 @@ class Resource extends DataClass implements Insertable<Resource> {
       'title': serializer.toJson<String>(title),
       'notes': serializer.toJson<String?>(notes),
       'approxLocationLabel': serializer.toJson<String?>(approxLocationLabel),
+      'quantity': serializer.toJson<int>(quantity),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1310,6 +1341,7 @@ class Resource extends DataClass implements Insertable<Resource> {
     String? title,
     Value<String?> notes = const Value.absent(),
     Value<String?> approxLocationLabel = const Value.absent(),
+    int? quantity,
     DateTime? createdAt,
   }) => Resource(
     id: id ?? this.id,
@@ -1320,6 +1352,7 @@ class Resource extends DataClass implements Insertable<Resource> {
     approxLocationLabel: approxLocationLabel.present
         ? approxLocationLabel.value
         : this.approxLocationLabel,
+    quantity: quantity ?? this.quantity,
     createdAt: createdAt ?? this.createdAt,
   );
   Resource copyWithCompanion(ResourcesCompanion data) {
@@ -1332,6 +1365,7 @@ class Resource extends DataClass implements Insertable<Resource> {
       approxLocationLabel: data.approxLocationLabel.present
           ? data.approxLocationLabel.value
           : this.approxLocationLabel,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -1345,6 +1379,7 @@ class Resource extends DataClass implements Insertable<Resource> {
           ..write('title: $title, ')
           ..write('notes: $notes, ')
           ..write('approxLocationLabel: $approxLocationLabel, ')
+          ..write('quantity: $quantity, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1358,6 +1393,7 @@ class Resource extends DataClass implements Insertable<Resource> {
     title,
     notes,
     approxLocationLabel,
+    quantity,
     createdAt,
   );
   @override
@@ -1370,6 +1406,7 @@ class Resource extends DataClass implements Insertable<Resource> {
           other.title == this.title &&
           other.notes == this.notes &&
           other.approxLocationLabel == this.approxLocationLabel &&
+          other.quantity == this.quantity &&
           other.createdAt == this.createdAt);
 }
 
@@ -1380,6 +1417,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
   final Value<String> title;
   final Value<String?> notes;
   final Value<String?> approxLocationLabel;
+  final Value<int> quantity;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const ResourcesCompanion({
@@ -1389,6 +1427,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     this.title = const Value.absent(),
     this.notes = const Value.absent(),
     this.approxLocationLabel = const Value.absent(),
+    this.quantity = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1399,6 +1438,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     required String title,
     this.notes = const Value.absent(),
     this.approxLocationLabel = const Value.absent(),
+    this.quantity = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1413,6 +1453,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     Expression<String>? title,
     Expression<String>? notes,
     Expression<String>? approxLocationLabel,
+    Expression<int>? quantity,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -1424,6 +1465,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
       if (notes != null) 'notes': notes,
       if (approxLocationLabel != null)
         'approx_location_label': approxLocationLabel,
+      if (quantity != null) 'quantity': quantity,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1436,6 +1478,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     Value<String>? title,
     Value<String?>? notes,
     Value<String?>? approxLocationLabel,
+    Value<int>? quantity,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -1446,6 +1489,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
       title: title ?? this.title,
       notes: notes ?? this.notes,
       approxLocationLabel: approxLocationLabel ?? this.approxLocationLabel,
+      quantity: quantity ?? this.quantity,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1474,6 +1518,9 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
         approxLocationLabel.value,
       );
     }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1492,6 +1539,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
           ..write('title: $title, ')
           ..write('notes: $notes, ')
           ..write('approxLocationLabel: $approxLocationLabel, ')
+          ..write('quantity: $quantity, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -2757,6 +2805,7 @@ typedef $$ResourcesTableCreateCompanionBuilder =
       required String title,
       Value<String?> notes,
       Value<String?> approxLocationLabel,
+      Value<int> quantity,
       required DateTime createdAt,
       Value<int> rowid,
     });
@@ -2768,6 +2817,7 @@ typedef $$ResourcesTableUpdateCompanionBuilder =
       Value<String> title,
       Value<String?> notes,
       Value<String?> approxLocationLabel,
+      Value<int> quantity,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -2808,6 +2858,11 @@ class $$ResourcesTableFilterComposer
 
   ColumnFilters<String> get approxLocationLabel => $composableBuilder(
     column: $table.approxLocationLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2856,6 +2911,11 @@ class $$ResourcesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -2890,6 +2950,9 @@ class $$ResourcesTableAnnotationComposer
     column: $table.approxLocationLabel,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -2929,6 +2992,7 @@ class $$ResourcesTableTableManager
                 Value<String> title = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String?> approxLocationLabel = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ResourcesCompanion(
@@ -2938,6 +3002,7 @@ class $$ResourcesTableTableManager
                 title: title,
                 notes: notes,
                 approxLocationLabel: approxLocationLabel,
+                quantity: quantity,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -2949,6 +3014,7 @@ class $$ResourcesTableTableManager
                 required String title,
                 Value<String?> notes = const Value.absent(),
                 Value<String?> approxLocationLabel = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => ResourcesCompanion.insert(
@@ -2958,6 +3024,7 @@ class $$ResourcesTableTableManager
                 title: title,
                 notes: notes,
                 approxLocationLabel: approxLocationLabel,
+                quantity: quantity,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

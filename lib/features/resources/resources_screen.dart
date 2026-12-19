@@ -17,6 +17,18 @@ class ResourcesScreen extends ConsumerStatefulWidget {
 class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
   ResourceKind _filter = ResourceKind.surplus;
 
+  Future<void> _adjustQuantity(Resource item, int delta) async {
+    try {
+      await ref.read(resourcesRepositoryProvider).adjustQuantity(item.id, delta);
+      ref.invalidate(resourcesProvider);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Mise à jour impossible : $error')),
+      );
+    }
+  }
+
   Future<void> _addResource() async {
     final result = await showDialog<_NewResource>(
       context: context,
@@ -103,6 +115,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
                                   category,
                             )
                             .toList(growable: false),
+                        onAdjust: _adjustQuantity,
                       ),
                   ],
                 );
@@ -119,10 +132,12 @@ class _CategorySection extends StatelessWidget {
   const _CategorySection({
     required this.category,
     required this.items,
+    required this.onAdjust,
   });
 
   final ResourceCategory category;
   final List<Resource> items;
+  final Future<void> Function(Resource item, int delta) onAdjust;
 
   @override
   Widget build(BuildContext context) {
@@ -172,10 +187,7 @@ class _CategorySection extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Card(
                   child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 2,
-                    ),
+                    contentPadding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
                     leading: ResourceCategoryIcon(
                       category: resourceCategoryFromIndex(item.category),
                       size: 22,
@@ -183,12 +195,61 @@ class _CategorySection extends StatelessWidget {
                     ),
                     title: Text(item.title),
                     subtitle: notes == null || notes.isEmpty ? null : Text(notes),
+                    trailing: _QuantityStepper(
+                      quantity: item.quantity,
+                      onMinus: item.quantity <= 0
+                          ? null
+                          : () => onAdjust(item, -1),
+                      onPlus: () => onAdjust(item, 1),
+                    ),
                   ),
                 ),
               );
             }),
         ],
       ),
+    );
+  }
+}
+
+class _QuantityStepper extends StatelessWidget {
+  const _QuantityStepper({
+    required this.quantity,
+    required this.onMinus,
+    required this.onPlus,
+  });
+
+  final int quantity;
+  final VoidCallback? onMinus;
+  final VoidCallback onPlus;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Diminuer',
+          onPressed: onMinus,
+          icon: const Icon(Icons.remove),
+        ),
+        SizedBox(
+          width: 28,
+          child: Text(
+            '$quantity',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Augmenter',
+          onPressed: onPlus,
+          icon: const Icon(Icons.add),
+        ),
+      ],
     );
   }
 }

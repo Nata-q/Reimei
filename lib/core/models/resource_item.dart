@@ -64,6 +64,7 @@ class ResourceItem {
     required this.category,
     required this.title,
     required this.createdAt,
+    this.quantity = 1,
     this.notes,
     this.approxLocationLabel,
   });
@@ -72,6 +73,7 @@ class ResourceItem {
   final ResourceKind kind;
   final ResourceCategory category;
   final String title;
+  final int quantity;
   final String? notes;
 
   /// Libellé approximatif (quartier, repère) — pas de GPS précis obligatoire.
