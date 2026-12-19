@@ -42,6 +42,18 @@ void main() {
     );
     final messages = await repo.getMessages(conversations.first.id);
     expect(messages, hasLength(1));
+    expect(messages.first.priority, 0);
+
+    final alertId = await repo.sendMessage(
+      conversations.first.id,
+      'URGENCE – J’ai besoin d’aide immédiatement.',
+      'local-placeholder',
+      priority: 1,
+    );
+    final withAlert = await repo.getMessages(conversations.first.id);
+    expect(withAlert, hasLength(2));
+    expect(withAlert.last.id, alertId);
+    expect(withAlert.last.priority, 1);
   });
 
   test('ressource et check-in persistent', () async {

@@ -47,6 +47,8 @@ class Messages extends Table {
   BlobColumn get ciphertext => blob()();
   IntColumn get deliveryState =>
       integer().withDefault(const Constant(0))();
+  /// 0 = normal, 1 = urgence
+  IntColumn get priority => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
@@ -141,7 +143,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -166,6 +168,9 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createTable(personalStockItems);
             await migrator.createTable(householdSettings);
             await seedPersonalStock();
+          }
+          if (from < 5) {
+            await migrator.addColumn(messages, messages.priority);
           }
         },
         beforeOpen: (details) async {

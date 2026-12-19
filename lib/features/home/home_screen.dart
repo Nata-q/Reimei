@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/checkin_status.dart';
 import '../../core/providers.dart';
+import 'emergency_sheet.dart';
 
 /// Accueil : identité, état local et raccourcis de crise.
 class HomeScreen extends ConsumerWidget {
@@ -36,7 +37,11 @@ class HomeScreen extends ConsumerWidget {
                     letterSpacing: 1.4,
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 16),
+                _EmergencyButton(
+                  onPressed: () => showEmergencySheet(context),
+                ),
+                const SizedBox(height: 24),
                 Text(
                   'Bonjour',
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -127,6 +132,39 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmergencyButton extends StatelessWidget {
+  const _EmergencyButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 64,
+      child: FilledButton.icon(
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xFFD64545),
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+        onPressed: onPressed,
+        icon: const Icon(Icons.warning_amber, size: 26),
+        label: const Text(
+          'URGENCE',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
           ),
         ),
       ),

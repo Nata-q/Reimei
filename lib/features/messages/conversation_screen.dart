@@ -109,6 +109,17 @@ class ConversationScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (message.priority == 1) ...[
+                              Text(
+                                'URGENCE',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: const Color(0xFFE57373),
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                            ],
                             Text(plaintext),
                             const SizedBox(height: 4),
                             Text(
