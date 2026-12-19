@@ -2107,6 +2107,608 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
   }
 }
 
+class $PersonalStockItemsTable extends PersonalStockItems
+    with TableInfo<$PersonalStockItemsTable, PersonalStockItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PersonalStockItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<double> quantity = GeneratedColumn<double>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, quantity, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'personal_stock_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PersonalStockItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PersonalStockItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PersonalStockItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}quantity'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PersonalStockItemsTable createAlias(String alias) {
+    return $PersonalStockItemsTable(attachedDatabase, alias);
+  }
+}
+
+class PersonalStockItem extends DataClass
+    implements Insertable<PersonalStockItem> {
+  final String id;
+  final double quantity;
+  final DateTime updatedAt;
+  const PersonalStockItem({
+    required this.id,
+    required this.quantity,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['quantity'] = Variable<double>(quantity);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PersonalStockItemsCompanion toCompanion(bool nullToAbsent) {
+    return PersonalStockItemsCompanion(
+      id: Value(id),
+      quantity: Value(quantity),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PersonalStockItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PersonalStockItem(
+      id: serializer.fromJson<String>(json['id']),
+      quantity: serializer.fromJson<double>(json['quantity']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'quantity': serializer.toJson<double>(quantity),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  PersonalStockItem copyWith({
+    String? id,
+    double? quantity,
+    DateTime? updatedAt,
+  }) => PersonalStockItem(
+    id: id ?? this.id,
+    quantity: quantity ?? this.quantity,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  PersonalStockItem copyWithCompanion(PersonalStockItemsCompanion data) {
+    return PersonalStockItem(
+      id: data.id.present ? data.id.value : this.id,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonalStockItem(')
+          ..write('id: $id, ')
+          ..write('quantity: $quantity, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, quantity, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PersonalStockItem &&
+          other.id == this.id &&
+          other.quantity == this.quantity &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PersonalStockItemsCompanion extends UpdateCompanion<PersonalStockItem> {
+  final Value<String> id;
+  final Value<double> quantity;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const PersonalStockItemsCompanion({
+    this.id = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PersonalStockItemsCompanion.insert({
+    required String id,
+    this.quantity = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt);
+  static Insertable<PersonalStockItem> custom({
+    Expression<String>? id,
+    Expression<double>? quantity,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (quantity != null) 'quantity': quantity,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PersonalStockItemsCompanion copyWith({
+    Value<String>? id,
+    Value<double>? quantity,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return PersonalStockItemsCompanion(
+      id: id ?? this.id,
+      quantity: quantity ?? this.quantity,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<double>(quantity.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonalStockItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('quantity: $quantity, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HouseholdSettingsTable extends HouseholdSettings
+    with TableInfo<$HouseholdSettingsTable, HouseholdSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HouseholdSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _peopleCountMeta = const VerificationMeta(
+    'peopleCount',
+  );
+  @override
+  late final GeneratedColumn<int> peopleCount = GeneratedColumn<int>(
+    'people_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _waterLitersPerPersonDayMeta =
+      const VerificationMeta('waterLitersPerPersonDay');
+  @override
+  late final GeneratedColumn<double> waterLitersPerPersonDay =
+      GeneratedColumn<double>(
+        'water_liters_per_person_day',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(2),
+      );
+  static const VerificationMeta _foodRationsPerPersonDayMeta =
+      const VerificationMeta('foodRationsPerPersonDay');
+  @override
+  late final GeneratedColumn<double> foodRationsPerPersonDay =
+      GeneratedColumn<double>(
+        'food_rations_per_person_day',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(1),
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    peopleCount,
+    waterLitersPerPersonDay,
+    foodRationsPerPersonDay,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'household_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HouseholdSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('people_count')) {
+      context.handle(
+        _peopleCountMeta,
+        peopleCount.isAcceptableOrUnknown(
+          data['people_count']!,
+          _peopleCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('water_liters_per_person_day')) {
+      context.handle(
+        _waterLitersPerPersonDayMeta,
+        waterLitersPerPersonDay.isAcceptableOrUnknown(
+          data['water_liters_per_person_day']!,
+          _waterLitersPerPersonDayMeta,
+        ),
+      );
+    }
+    if (data.containsKey('food_rations_per_person_day')) {
+      context.handle(
+        _foodRationsPerPersonDayMeta,
+        foodRationsPerPersonDay.isAcceptableOrUnknown(
+          data['food_rations_per_person_day']!,
+          _foodRationsPerPersonDayMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HouseholdSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HouseholdSetting(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      peopleCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}people_count'],
+      )!,
+      waterLitersPerPersonDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}water_liters_per_person_day'],
+      )!,
+      foodRationsPerPersonDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}food_rations_per_person_day'],
+      )!,
+    );
+  }
+
+  @override
+  $HouseholdSettingsTable createAlias(String alias) {
+    return $HouseholdSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class HouseholdSetting extends DataClass
+    implements Insertable<HouseholdSetting> {
+  final int id;
+  final int peopleCount;
+  final double waterLitersPerPersonDay;
+  final double foodRationsPerPersonDay;
+  const HouseholdSetting({
+    required this.id,
+    required this.peopleCount,
+    required this.waterLitersPerPersonDay,
+    required this.foodRationsPerPersonDay,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['people_count'] = Variable<int>(peopleCount);
+    map['water_liters_per_person_day'] = Variable<double>(
+      waterLitersPerPersonDay,
+    );
+    map['food_rations_per_person_day'] = Variable<double>(
+      foodRationsPerPersonDay,
+    );
+    return map;
+  }
+
+  HouseholdSettingsCompanion toCompanion(bool nullToAbsent) {
+    return HouseholdSettingsCompanion(
+      id: Value(id),
+      peopleCount: Value(peopleCount),
+      waterLitersPerPersonDay: Value(waterLitersPerPersonDay),
+      foodRationsPerPersonDay: Value(foodRationsPerPersonDay),
+    );
+  }
+
+  factory HouseholdSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HouseholdSetting(
+      id: serializer.fromJson<int>(json['id']),
+      peopleCount: serializer.fromJson<int>(json['peopleCount']),
+      waterLitersPerPersonDay: serializer.fromJson<double>(
+        json['waterLitersPerPersonDay'],
+      ),
+      foodRationsPerPersonDay: serializer.fromJson<double>(
+        json['foodRationsPerPersonDay'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'peopleCount': serializer.toJson<int>(peopleCount),
+      'waterLitersPerPersonDay': serializer.toJson<double>(
+        waterLitersPerPersonDay,
+      ),
+      'foodRationsPerPersonDay': serializer.toJson<double>(
+        foodRationsPerPersonDay,
+      ),
+    };
+  }
+
+  HouseholdSetting copyWith({
+    int? id,
+    int? peopleCount,
+    double? waterLitersPerPersonDay,
+    double? foodRationsPerPersonDay,
+  }) => HouseholdSetting(
+    id: id ?? this.id,
+    peopleCount: peopleCount ?? this.peopleCount,
+    waterLitersPerPersonDay:
+        waterLitersPerPersonDay ?? this.waterLitersPerPersonDay,
+    foodRationsPerPersonDay:
+        foodRationsPerPersonDay ?? this.foodRationsPerPersonDay,
+  );
+  HouseholdSetting copyWithCompanion(HouseholdSettingsCompanion data) {
+    return HouseholdSetting(
+      id: data.id.present ? data.id.value : this.id,
+      peopleCount: data.peopleCount.present
+          ? data.peopleCount.value
+          : this.peopleCount,
+      waterLitersPerPersonDay: data.waterLitersPerPersonDay.present
+          ? data.waterLitersPerPersonDay.value
+          : this.waterLitersPerPersonDay,
+      foodRationsPerPersonDay: data.foodRationsPerPersonDay.present
+          ? data.foodRationsPerPersonDay.value
+          : this.foodRationsPerPersonDay,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HouseholdSetting(')
+          ..write('id: $id, ')
+          ..write('peopleCount: $peopleCount, ')
+          ..write('waterLitersPerPersonDay: $waterLitersPerPersonDay, ')
+          ..write('foodRationsPerPersonDay: $foodRationsPerPersonDay')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    peopleCount,
+    waterLitersPerPersonDay,
+    foodRationsPerPersonDay,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HouseholdSetting &&
+          other.id == this.id &&
+          other.peopleCount == this.peopleCount &&
+          other.waterLitersPerPersonDay == this.waterLitersPerPersonDay &&
+          other.foodRationsPerPersonDay == this.foodRationsPerPersonDay);
+}
+
+class HouseholdSettingsCompanion extends UpdateCompanion<HouseholdSetting> {
+  final Value<int> id;
+  final Value<int> peopleCount;
+  final Value<double> waterLitersPerPersonDay;
+  final Value<double> foodRationsPerPersonDay;
+  const HouseholdSettingsCompanion({
+    this.id = const Value.absent(),
+    this.peopleCount = const Value.absent(),
+    this.waterLitersPerPersonDay = const Value.absent(),
+    this.foodRationsPerPersonDay = const Value.absent(),
+  });
+  HouseholdSettingsCompanion.insert({
+    this.id = const Value.absent(),
+    this.peopleCount = const Value.absent(),
+    this.waterLitersPerPersonDay = const Value.absent(),
+    this.foodRationsPerPersonDay = const Value.absent(),
+  });
+  static Insertable<HouseholdSetting> custom({
+    Expression<int>? id,
+    Expression<int>? peopleCount,
+    Expression<double>? waterLitersPerPersonDay,
+    Expression<double>? foodRationsPerPersonDay,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (peopleCount != null) 'people_count': peopleCount,
+      if (waterLitersPerPersonDay != null)
+        'water_liters_per_person_day': waterLitersPerPersonDay,
+      if (foodRationsPerPersonDay != null)
+        'food_rations_per_person_day': foodRationsPerPersonDay,
+    });
+  }
+
+  HouseholdSettingsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? peopleCount,
+    Value<double>? waterLitersPerPersonDay,
+    Value<double>? foodRationsPerPersonDay,
+  }) {
+    return HouseholdSettingsCompanion(
+      id: id ?? this.id,
+      peopleCount: peopleCount ?? this.peopleCount,
+      waterLitersPerPersonDay:
+          waterLitersPerPersonDay ?? this.waterLitersPerPersonDay,
+      foodRationsPerPersonDay:
+          foodRationsPerPersonDay ?? this.foodRationsPerPersonDay,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (peopleCount.present) {
+      map['people_count'] = Variable<int>(peopleCount.value);
+    }
+    if (waterLitersPerPersonDay.present) {
+      map['water_liters_per_person_day'] = Variable<double>(
+        waterLitersPerPersonDay.value,
+      );
+    }
+    if (foodRationsPerPersonDay.present) {
+      map['food_rations_per_person_day'] = Variable<double>(
+        foodRationsPerPersonDay.value,
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HouseholdSettingsCompanion(')
+          ..write('id: $id, ')
+          ..write('peopleCount: $peopleCount, ')
+          ..write('waterLitersPerPersonDay: $waterLitersPerPersonDay, ')
+          ..write('foodRationsPerPersonDay: $foodRationsPerPersonDay')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CheckinsTable extends Checkins with TableInfo<$CheckinsTable, Checkin> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2539,6 +3141,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $StoredResourceCategoriesTable storedResourceCategories =
       $StoredResourceCategoriesTable(this);
   late final $ResourcesTable resources = $ResourcesTable(this);
+  late final $PersonalStockItemsTable personalStockItems =
+      $PersonalStockItemsTable(this);
+  late final $HouseholdSettingsTable householdSettings =
+      $HouseholdSettingsTable(this);
   late final $CheckinsTable checkins = $CheckinsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2550,6 +3156,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     messages,
     storedResourceCategories,
     resources,
+    personalStockItems,
+    householdSettings,
     checkins,
   ];
 }
@@ -3910,6 +4518,375 @@ typedef $$ResourcesTableProcessedTableManager =
       Resource,
       PrefetchHooks Function()
     >;
+typedef $$PersonalStockItemsTableCreateCompanionBuilder =
+    PersonalStockItemsCompanion Function({
+      required String id,
+      Value<double> quantity,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$PersonalStockItemsTableUpdateCompanionBuilder =
+    PersonalStockItemsCompanion Function({
+      Value<String> id,
+      Value<double> quantity,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$PersonalStockItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $PersonalStockItemsTable> {
+  $$PersonalStockItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PersonalStockItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PersonalStockItemsTable> {
+  $$PersonalStockItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PersonalStockItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PersonalStockItemsTable> {
+  $$PersonalStockItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$PersonalStockItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PersonalStockItemsTable,
+          PersonalStockItem,
+          $$PersonalStockItemsTableFilterComposer,
+          $$PersonalStockItemsTableOrderingComposer,
+          $$PersonalStockItemsTableAnnotationComposer,
+          $$PersonalStockItemsTableCreateCompanionBuilder,
+          $$PersonalStockItemsTableUpdateCompanionBuilder,
+          (
+            PersonalStockItem,
+            BaseReferences<
+              _$AppDatabase,
+              $PersonalStockItemsTable,
+              PersonalStockItem
+            >,
+          ),
+          PersonalStockItem,
+          PrefetchHooks Function()
+        > {
+  $$PersonalStockItemsTableTableManager(
+    _$AppDatabase db,
+    $PersonalStockItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PersonalStockItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PersonalStockItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PersonalStockItemsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<double> quantity = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PersonalStockItemsCompanion(
+                id: id,
+                quantity: quantity,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<double> quantity = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PersonalStockItemsCompanion.insert(
+                id: id,
+                quantity: quantity,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PersonalStockItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PersonalStockItemsTable,
+      PersonalStockItem,
+      $$PersonalStockItemsTableFilterComposer,
+      $$PersonalStockItemsTableOrderingComposer,
+      $$PersonalStockItemsTableAnnotationComposer,
+      $$PersonalStockItemsTableCreateCompanionBuilder,
+      $$PersonalStockItemsTableUpdateCompanionBuilder,
+      (
+        PersonalStockItem,
+        BaseReferences<
+          _$AppDatabase,
+          $PersonalStockItemsTable,
+          PersonalStockItem
+        >,
+      ),
+      PersonalStockItem,
+      PrefetchHooks Function()
+    >;
+typedef $$HouseholdSettingsTableCreateCompanionBuilder =
+    HouseholdSettingsCompanion Function({
+      Value<int> id,
+      Value<int> peopleCount,
+      Value<double> waterLitersPerPersonDay,
+      Value<double> foodRationsPerPersonDay,
+    });
+typedef $$HouseholdSettingsTableUpdateCompanionBuilder =
+    HouseholdSettingsCompanion Function({
+      Value<int> id,
+      Value<int> peopleCount,
+      Value<double> waterLitersPerPersonDay,
+      Value<double> foodRationsPerPersonDay,
+    });
+
+class $$HouseholdSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $HouseholdSettingsTable> {
+  $$HouseholdSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get peopleCount => $composableBuilder(
+    column: $table.peopleCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get waterLitersPerPersonDay => $composableBuilder(
+    column: $table.waterLitersPerPersonDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get foodRationsPerPersonDay => $composableBuilder(
+    column: $table.foodRationsPerPersonDay,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HouseholdSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HouseholdSettingsTable> {
+  $$HouseholdSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get peopleCount => $composableBuilder(
+    column: $table.peopleCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get waterLitersPerPersonDay => $composableBuilder(
+    column: $table.waterLitersPerPersonDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get foodRationsPerPersonDay => $composableBuilder(
+    column: $table.foodRationsPerPersonDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HouseholdSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HouseholdSettingsTable> {
+  $$HouseholdSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get peopleCount => $composableBuilder(
+    column: $table.peopleCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get waterLitersPerPersonDay => $composableBuilder(
+    column: $table.waterLitersPerPersonDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get foodRationsPerPersonDay => $composableBuilder(
+    column: $table.foodRationsPerPersonDay,
+    builder: (column) => column,
+  );
+}
+
+class $$HouseholdSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HouseholdSettingsTable,
+          HouseholdSetting,
+          $$HouseholdSettingsTableFilterComposer,
+          $$HouseholdSettingsTableOrderingComposer,
+          $$HouseholdSettingsTableAnnotationComposer,
+          $$HouseholdSettingsTableCreateCompanionBuilder,
+          $$HouseholdSettingsTableUpdateCompanionBuilder,
+          (
+            HouseholdSetting,
+            BaseReferences<
+              _$AppDatabase,
+              $HouseholdSettingsTable,
+              HouseholdSetting
+            >,
+          ),
+          HouseholdSetting,
+          PrefetchHooks Function()
+        > {
+  $$HouseholdSettingsTableTableManager(
+    _$AppDatabase db,
+    $HouseholdSettingsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HouseholdSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HouseholdSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HouseholdSettingsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> peopleCount = const Value.absent(),
+                Value<double> waterLitersPerPersonDay = const Value.absent(),
+                Value<double> foodRationsPerPersonDay = const Value.absent(),
+              }) => HouseholdSettingsCompanion(
+                id: id,
+                peopleCount: peopleCount,
+                waterLitersPerPersonDay: waterLitersPerPersonDay,
+                foodRationsPerPersonDay: foodRationsPerPersonDay,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> peopleCount = const Value.absent(),
+                Value<double> waterLitersPerPersonDay = const Value.absent(),
+                Value<double> foodRationsPerPersonDay = const Value.absent(),
+              }) => HouseholdSettingsCompanion.insert(
+                id: id,
+                peopleCount: peopleCount,
+                waterLitersPerPersonDay: waterLitersPerPersonDay,
+                foodRationsPerPersonDay: foodRationsPerPersonDay,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HouseholdSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HouseholdSettingsTable,
+      HouseholdSetting,
+      $$HouseholdSettingsTableFilterComposer,
+      $$HouseholdSettingsTableOrderingComposer,
+      $$HouseholdSettingsTableAnnotationComposer,
+      $$HouseholdSettingsTableCreateCompanionBuilder,
+      $$HouseholdSettingsTableUpdateCompanionBuilder,
+      (
+        HouseholdSetting,
+        BaseReferences<
+          _$AppDatabase,
+          $HouseholdSettingsTable,
+          HouseholdSetting
+        >,
+      ),
+      HouseholdSetting,
+      PrefetchHooks Function()
+    >;
 typedef $$CheckinsTableCreateCompanionBuilder =
     CheckinsCompanion Function({
       required String id,
@@ -4144,6 +5121,10 @@ class $AppDatabaseManager {
       );
   $$ResourcesTableTableManager get resources =>
       $$ResourcesTableTableManager(_db, _db.resources);
+  $$PersonalStockItemsTableTableManager get personalStockItems =>
+      $$PersonalStockItemsTableTableManager(_db, _db.personalStockItems);
+  $$HouseholdSettingsTableTableManager get householdSettings =>
+      $$HouseholdSettingsTableTableManager(_db, _db.householdSettings);
   $$CheckinsTableTableManager get checkins =>
       $$CheckinsTableTableManager(_db, _db.checkins);
 }

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../models/personal_stock.dart';
 import '../models/resource_item.dart';
 
 part 'database.g.dart';
@@ -88,6 +89,29 @@ class Resources extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Quantités du stock personnel (eau, nourriture, médical, autre).
+class PersonalStockItems extends Table {
+  TextColumn get id => text()();
+  RealColumn get quantity => real().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Réglages du foyer. Une seule ligne, id = 1.
+class HouseholdSettings extends Table {
+  IntColumn get id => integer()();
+  IntColumn get peopleCount => integer().withDefault(const Constant(1))();
+  RealColumn get waterLitersPerPersonDay =>
+      real().withDefault(const Constant(2))();
+  RealColumn get foodRationsPerPersonDay =>
+      real().withDefault(const Constant(1))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 class Checkins extends Table {
   TextColumn get id => text()();
   TextColumn get identityId => text()();
@@ -108,6 +132,8 @@ class Checkins extends Table {
     Messages,
     StoredResourceCategories,
     Resources,
+    PersonalStockItems,
+    HouseholdSettings,
     Checkins,
   ],
 )
@@ -115,13 +141,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (migrator) async {
           await migrator.createAll();
           await seedFixedCategories();
+          await seedPersonalStock();
         },
         onUpgrade: (migrator, from, to) async {
           if (from < 2) {
@@ -135,9 +162,15 @@ class AppDatabase extends _$AppDatabase {
             await seedFixedCategories();
             await _migrateLegacyCategories();
           }
+          if (from < 4) {
+            await migrator.createTable(personalStockItems);
+            await migrator.createTable(householdSettings);
+            await seedPersonalStock();
+          }
         },
         beforeOpen: (details) async {
           await seedFixedCategories();
+          await seedPersonalStock();
         },
       );
 
@@ -157,6 +190,24 @@ class AppDatabase extends _$AppDatabase {
         mode: InsertMode.insertOrIgnore,
       );
     }
+  }
+
+  /// Crée le stock personnel et le foyer par défaut s'ils manquent.
+  Future<void> seedPersonalStock() async {
+    final now = DateTime.now();
+    for (final item in kPersonalStockDefinitions) {
+      await into(personalStockItems).insert(
+        PersonalStockItemsCompanion.insert(
+          id: item.id,
+          updatedAt: now,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+    await into(householdSettings).insert(
+      HouseholdSettingsCompanion.insert(id: const Value(1)),
+      mode: InsertMode.insertOrIgnore,
+    );
   }
 
   Future<void> _migrateLegacyCategories() async {

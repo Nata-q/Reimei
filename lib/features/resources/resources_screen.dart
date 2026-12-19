@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/resource_item.dart';
@@ -111,6 +112,11 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
       appBar: AppBar(
         title: const Text('Ressources'),
         actions: [
+          IconButton(
+            tooltip: 'Mon stock',
+            onPressed: () => context.go('/home/stock?from=resources'),
+            icon: const Icon(Icons.kitchen_outlined),
+          ),
           IconButton(
             tooltip: 'Nouvelle catégorie',
             onPressed: _createCategory,

@@ -28,6 +28,16 @@ void main() {
     expect(find.text('Check-in'), findsWidgets);
     expect(find.text('Réglages'), findsWidgets);
     expect(find.text('Mode offline-first'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Mon stock'), 200);
+    expect(find.text('Mon stock'), findsOneWidget);
+
+    await tester.tap(find.text('Mon stock'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Autonomie estimée'), findsOneWidget);
+    expect(find.text('Personnes dans le foyer'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Ressources').last);
     await tester.pumpAndSettle();

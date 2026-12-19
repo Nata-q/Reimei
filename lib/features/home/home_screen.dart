@@ -113,6 +113,13 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 _ShortcutCard(
+                  icon: Icons.kitchen_outlined,
+                  title: 'Mon stock',
+                  subtitle: 'Autonomie du foyer, en jours',
+                  onTap: () => context.go('/home/stock'),
+                ),
+                const SizedBox(height: 10),
+                _ShortcutCard(
                   icon: Icons.favorite_border,
                   title: 'Check-in',
                   subtitle: 'Dire à ton cercle si tu vas bien',
