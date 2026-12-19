@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/storage/identity_repository.dart';
 
 /// Paramètres locaux — identité, mesh, à propos.
 class SettingsScreen extends ConsumerWidget {
@@ -19,11 +20,12 @@ class SettingsScreen extends ConsumerWidget {
           content: TextField(
             controller: controller,
             autofocus: true,
+            maxLength: IdentityRepository.maxDisplayNameLength,
             decoration: const InputDecoration(
               labelText: 'Nom',
               border: OutlineInputBorder(),
             ),
-            onSubmitted: (value) => Navigator.of(ctx).pop(value.trim()),
+            onSubmitted: (value) => Navigator.of(ctx).pop(value),
           ),
           actions: [
             TextButton(
@@ -31,7 +33,7 @@ class SettingsScreen extends ConsumerWidget {
               child: const Text('Annuler'),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+              onPressed: () => Navigator.of(ctx).pop(controller.text),
               child: const Text('Enregistrer'),
             ),
           ],
@@ -39,31 +41,56 @@ class SettingsScreen extends ConsumerWidget {
       },
     );
     controller.dispose();
-    if (name == null || name.isEmpty) return;
-    await ref.read(identityRepositoryProvider).updateDisplayName(name);
-    ref.invalidate(localIdentityProvider);
+    if (name == null) return;
+
+    try {
+      await ref.read(identityRepositoryProvider).rename(name);
+      ref.invalidate(localIdentityProvider);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nom mis à jour.')),
+      );
+    } on ArgumentError catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message?.toString() ?? 'Nom invalide.')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final identityAsync = ref.watch(localIdentityProvider);
     final theme = Theme.of(context);
-    final identitySubtitle = identityAsync.when(
-      data: (identity) =>
-          '${identity.displayName} · ${identity.id.substring(0, 8)}…',
-      loading: () => 'Chargement…',
-      error: (error, _) => 'Erreur : $error',
-    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Paramètres')),
       body: ListView(
         children: [
-          ListTile(
-            leading: const Icon(Icons.badge_outlined),
-            title: const Text('Identité locale'),
-            subtitle: Text(identitySubtitle),
-            onTap: () => _editDisplayName(context, ref),
+          identityAsync.when(
+            loading: () => const ListTile(
+              leading: Icon(Icons.badge_outlined),
+              title: Text('Identité locale'),
+              subtitle: Text('Préparation de l’identité…'),
+            ),
+            error: (error, _) => ListTile(
+              leading: const Icon(Icons.badge_outlined),
+              title: const Text('Identité locale'),
+              subtitle: Text('Erreur : $error'),
+              trailing: TextButton(
+                onPressed: () => ref.invalidate(localIdentityProvider),
+                child: const Text('Réessayer'),
+              ),
+            ),
+            data: (identity) => ListTile(
+              leading: const Icon(Icons.badge_outlined),
+              title: const Text('Identité locale'),
+              subtitle: Text(
+                '${identity.displayName}\n${_groupedFingerprint(identity.publicKeyFingerprint)}',
+              ),
+              isThreeLine: true,
+              onTap: () => _editDisplayName(context, ref),
+            ),
           ),
           const Divider(height: 1),
           ListTile(
@@ -86,7 +113,6 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Stockage'),
             subtitle: const Text('Drift / SQLite local (reimei.db)'),
             onTap: () {
-              // Touch provider to ensure DB can open when wired to UI.
               ref.read(appDatabaseProvider);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
@@ -114,4 +140,15 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Affichage seulement : groupes de 4. La valeur stockée reste le hex continu.
+String _groupedFingerprint(String fingerprint) {
+  final clean = fingerprint.replaceAll(' ', '');
+  final groups = <String>[];
+  for (var i = 0; i < clean.length; i += 4) {
+    final end = i + 4 > clean.length ? clean.length : i + 4;
+    groups.add(clean.substring(i, end));
+  }
+  return groups.join(' ');
 }

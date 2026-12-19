@@ -119,8 +119,7 @@ flutter run -d chrome
 
 ## État actuel
 
-MVP offline-first local : messagerie persistée, ressources, check-in, identité locale Drift.  
-Pas d’intégration Bluetooth réelle (mesh stub). Chiffrement E2E réel encore à brancher (messages encodés UTF-8 pour l’instant).
+L’identité locale est créée au premier lancement : la clé publique et l’empreinte sont dans Drift, la graine privée est dans le secure storage, et le nom se change dans Paramètres. Le Bluetooth reste absent.
 
 ## Licence
 

@@ -19,7 +19,8 @@ class HomeScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final displayName = identityAsync.maybeWhen(
       data: (identity) => identity.displayName,
-      orElse: () => '…',
+      loading: () => 'Préparation de l’identité…',
+      orElse: () => 'Identité indisponible',
     );
 
     return Scaffold(
@@ -53,6 +54,16 @@ class HomeScreen extends ConsumerWidget {
                     height: 1.1,
                   ),
                 ),
+                if (identityAsync.hasError) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => ref.invalidate(localIdentityProvider),
+                      child: const Text('Réessayer'),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 Text(
                   'Tes données restent sur cet appareil. Aucun compte n’est requis.',

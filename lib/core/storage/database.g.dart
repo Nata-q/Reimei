@@ -40,6 +40,18 @@ class $StoredIdentitiesTable extends StoredIdentities
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       );
+  static const VerificationMeta _publicKeyMeta = const VerificationMeta(
+    'publicKey',
+  );
+  @override
+  late final GeneratedColumn<String> publicKey = GeneratedColumn<String>(
+    'public_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -56,6 +68,7 @@ class $StoredIdentitiesTable extends StoredIdentities
     id,
     displayName,
     publicKeyFingerprint,
+    publicKey,
     createdAt,
   ];
   @override
@@ -97,6 +110,12 @@ class $StoredIdentitiesTable extends StoredIdentities
     } else if (isInserting) {
       context.missing(_publicKeyFingerprintMeta);
     }
+    if (data.containsKey('public_key')) {
+      context.handle(
+        _publicKeyMeta,
+        publicKey.isAcceptableOrUnknown(data['public_key']!, _publicKeyMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -126,6 +145,10 @@ class $StoredIdentitiesTable extends StoredIdentities
         DriftSqlType.string,
         data['${effectivePrefix}public_key_fingerprint'],
       )!,
+      publicKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_key'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -143,13 +166,17 @@ class StoredIdentity extends DataClass implements Insertable<StoredIdentity> {
   final String id;
   final String displayName;
 
-  /// Empreinte publique (hex) — la clé privée ira en secure storage plus tard.
+  /// Empreinte publique (hex continu). La clé privée n'est jamais stockée ici.
   final String publicKeyFingerprint;
+
+  /// Clé publique X25519, encodée en base64. Vide tant que la migration n'a pas recréé l'identité.
+  final String publicKey;
   final DateTime createdAt;
   const StoredIdentity({
     required this.id,
     required this.displayName,
     required this.publicKeyFingerprint,
+    required this.publicKey,
     required this.createdAt,
   });
   @override
@@ -158,6 +185,7 @@ class StoredIdentity extends DataClass implements Insertable<StoredIdentity> {
     map['id'] = Variable<String>(id);
     map['display_name'] = Variable<String>(displayName);
     map['public_key_fingerprint'] = Variable<String>(publicKeyFingerprint);
+    map['public_key'] = Variable<String>(publicKey);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -167,6 +195,7 @@ class StoredIdentity extends DataClass implements Insertable<StoredIdentity> {
       id: Value(id),
       displayName: Value(displayName),
       publicKeyFingerprint: Value(publicKeyFingerprint),
+      publicKey: Value(publicKey),
       createdAt: Value(createdAt),
     );
   }
@@ -182,6 +211,7 @@ class StoredIdentity extends DataClass implements Insertable<StoredIdentity> {
       publicKeyFingerprint: serializer.fromJson<String>(
         json['publicKeyFingerprint'],
       ),
+      publicKey: serializer.fromJson<String>(json['publicKey']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -192,6 +222,7 @@ class StoredIdentity extends DataClass implements Insertable<StoredIdentity> {
       'id': serializer.toJson<String>(id),
       'displayName': serializer.toJson<String>(displayName),
       'publicKeyFingerprint': serializer.toJson<String>(publicKeyFingerprint),
+      'publicKey': serializer.toJson<String>(publicKey),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -200,11 +231,13 @@ class StoredIdentity extends DataClass implements Insertable<StoredIdentity> {
     String? id,
     String? displayName,
     String? publicKeyFingerprint,
+    String? publicKey,
     DateTime? createdAt,
   }) => StoredIdentity(
     id: id ?? this.id,
     displayName: displayName ?? this.displayName,
     publicKeyFingerprint: publicKeyFingerprint ?? this.publicKeyFingerprint,
+    publicKey: publicKey ?? this.publicKey,
     createdAt: createdAt ?? this.createdAt,
   );
   StoredIdentity copyWithCompanion(StoredIdentitiesCompanion data) {
@@ -216,6 +249,7 @@ class StoredIdentity extends DataClass implements Insertable<StoredIdentity> {
       publicKeyFingerprint: data.publicKeyFingerprint.present
           ? data.publicKeyFingerprint.value
           : this.publicKeyFingerprint,
+      publicKey: data.publicKey.present ? data.publicKey.value : this.publicKey,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -226,6 +260,7 @@ class StoredIdentity extends DataClass implements Insertable<StoredIdentity> {
           ..write('id: $id, ')
           ..write('displayName: $displayName, ')
           ..write('publicKeyFingerprint: $publicKeyFingerprint, ')
+          ..write('publicKey: $publicKey, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -233,7 +268,7 @@ class StoredIdentity extends DataClass implements Insertable<StoredIdentity> {
 
   @override
   int get hashCode =>
-      Object.hash(id, displayName, publicKeyFingerprint, createdAt);
+      Object.hash(id, displayName, publicKeyFingerprint, publicKey, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -241,6 +276,7 @@ class StoredIdentity extends DataClass implements Insertable<StoredIdentity> {
           other.id == this.id &&
           other.displayName == this.displayName &&
           other.publicKeyFingerprint == this.publicKeyFingerprint &&
+          other.publicKey == this.publicKey &&
           other.createdAt == this.createdAt);
 }
 
@@ -248,12 +284,14 @@ class StoredIdentitiesCompanion extends UpdateCompanion<StoredIdentity> {
   final Value<String> id;
   final Value<String> displayName;
   final Value<String> publicKeyFingerprint;
+  final Value<String> publicKey;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const StoredIdentitiesCompanion({
     this.id = const Value.absent(),
     this.displayName = const Value.absent(),
     this.publicKeyFingerprint = const Value.absent(),
+    this.publicKey = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -261,6 +299,7 @@ class StoredIdentitiesCompanion extends UpdateCompanion<StoredIdentity> {
     required String id,
     required String displayName,
     required String publicKeyFingerprint,
+    this.publicKey = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -271,6 +310,7 @@ class StoredIdentitiesCompanion extends UpdateCompanion<StoredIdentity> {
     Expression<String>? id,
     Expression<String>? displayName,
     Expression<String>? publicKeyFingerprint,
+    Expression<String>? publicKey,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -279,6 +319,7 @@ class StoredIdentitiesCompanion extends UpdateCompanion<StoredIdentity> {
       if (displayName != null) 'display_name': displayName,
       if (publicKeyFingerprint != null)
         'public_key_fingerprint': publicKeyFingerprint,
+      if (publicKey != null) 'public_key': publicKey,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -288,6 +329,7 @@ class StoredIdentitiesCompanion extends UpdateCompanion<StoredIdentity> {
     Value<String>? id,
     Value<String>? displayName,
     Value<String>? publicKeyFingerprint,
+    Value<String>? publicKey,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -295,6 +337,7 @@ class StoredIdentitiesCompanion extends UpdateCompanion<StoredIdentity> {
       id: id ?? this.id,
       displayName: displayName ?? this.displayName,
       publicKeyFingerprint: publicKeyFingerprint ?? this.publicKeyFingerprint,
+      publicKey: publicKey ?? this.publicKey,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -314,6 +357,9 @@ class StoredIdentitiesCompanion extends UpdateCompanion<StoredIdentity> {
         publicKeyFingerprint.value,
       );
     }
+    if (publicKey.present) {
+      map['public_key'] = Variable<String>(publicKey.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -329,6 +375,7 @@ class StoredIdentitiesCompanion extends UpdateCompanion<StoredIdentity> {
           ..write('id: $id, ')
           ..write('displayName: $displayName, ')
           ..write('publicKeyFingerprint: $publicKeyFingerprint, ')
+          ..write('publicKey: $publicKey, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3215,6 +3262,7 @@ typedef $$StoredIdentitiesTableCreateCompanionBuilder =
       required String id,
       required String displayName,
       required String publicKeyFingerprint,
+      Value<String> publicKey,
       required DateTime createdAt,
       Value<int> rowid,
     });
@@ -3223,6 +3271,7 @@ typedef $$StoredIdentitiesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> displayName,
       Value<String> publicKeyFingerprint,
+      Value<String> publicKey,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -3248,6 +3297,11 @@ class $$StoredIdentitiesTableFilterComposer
 
   ColumnFilters<String> get publicKeyFingerprint => $composableBuilder(
     column: $table.publicKeyFingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3281,6 +3335,11 @@ class $$StoredIdentitiesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3308,6 +3367,9 @@ class $$StoredIdentitiesTableAnnotationComposer
     column: $table.publicKeyFingerprint,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get publicKey =>
+      $composableBuilder(column: $table.publicKey, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -3353,12 +3415,14 @@ class $$StoredIdentitiesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> displayName = const Value.absent(),
                 Value<String> publicKeyFingerprint = const Value.absent(),
+                Value<String> publicKey = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StoredIdentitiesCompanion(
                 id: id,
                 displayName: displayName,
                 publicKeyFingerprint: publicKeyFingerprint,
+                publicKey: publicKey,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -3367,12 +3431,14 @@ class $$StoredIdentitiesTableTableManager
                 required String id,
                 required String displayName,
                 required String publicKeyFingerprint,
+                Value<String> publicKey = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => StoredIdentitiesCompanion.insert(
                 id: id,
                 displayName: displayName,
                 publicKeyFingerprint: publicKeyFingerprint,
+                publicKey: publicKey,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

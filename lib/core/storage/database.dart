@@ -22,8 +22,10 @@ part 'database.g.dart';
 class StoredIdentities extends Table {
   TextColumn get id => text()();
   TextColumn get displayName => text()();
-  /// Empreinte publique (hex) — la clé privée ira en secure storage plus tard.
+  /// Empreinte publique (hex continu). La clé privée n'est jamais stockée ici.
   TextColumn get publicKeyFingerprint => text()();
+  /// Clé publique X25519, encodée en base64. Vide tant que la migration n'a pas recréé l'identité.
+  TextColumn get publicKey => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
@@ -143,7 +145,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -171,6 +173,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 5) {
             await migrator.addColumn(messages, messages.priority);
+          }
+          if (from < 6) {
+            await migrator.addColumn(storedIdentities, storedIdentities.publicKey);
           }
         },
         beforeOpen: (details) async {
