@@ -7,10 +7,53 @@ import '../../core/providers.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  Future<void> _editDisplayName(BuildContext context, WidgetRef ref) async {
+    final identity = await ref.read(localIdentityProvider.future);
+    if (!context.mounted) return;
+    final controller = TextEditingController(text: identity.displayName);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text('Nom affiché'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Nom',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (value) => Navigator.of(ctx).pop(value.trim()),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+              child: const Text('Enregistrer'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    await ref.read(identityRepositoryProvider).updateDisplayName(name);
+    ref.invalidate(localIdentityProvider);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final identity = ref.watch(localIdentityProvider);
+    final identityAsync = ref.watch(localIdentityProvider);
     final theme = Theme.of(context);
+    final identitySubtitle = identityAsync.when(
+      data: (identity) =>
+          '${identity.displayName} · ${identity.id.substring(0, 8)}…',
+      loading: () => 'Chargement…',
+      error: (error, _) => 'Erreur : $error',
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Paramètres')),
@@ -19,18 +62,8 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.badge_outlined),
             title: const Text('Identité locale'),
-            subtitle: Text(
-              '${identity.displayName} · empreinte ${identity.publicKeyFingerprint}',
-            ),
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Édition identité : à brancher (clés + Drift).',
-                  ),
-                ),
-              );
-            },
+            subtitle: Text(identitySubtitle),
+            onTap: () => _editDisplayName(context, ref),
           ),
           const Divider(height: 1),
           ListTile(

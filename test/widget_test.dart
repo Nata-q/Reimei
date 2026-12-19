@@ -1,12 +1,23 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'package:reimei/app/app.dart';
+import 'package:reimei/core/providers.dart';
+import 'package:reimei/core/storage/database.dart';
 
 void main() {
   testWidgets('Reimei affiche l\'accueil et la navigation', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
     await tester.pumpWidget(
-      const ProviderScope(child: ReimeiApp()),
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+        ],
+        child: const ReimeiApp(),
+      ),
     );
     await tester.pumpAndSettle();
 

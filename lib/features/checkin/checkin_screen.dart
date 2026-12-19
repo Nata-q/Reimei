@@ -1,10 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/checkin_status.dart';
 import '../../core/providers.dart';
 
-/// Check-in cercle de confiance — sélection de statut + localisation approx.
+/// Check-in local : statut + dernier enregistrement Drift.
 class CheckinScreen extends ConsumerStatefulWidget {
   const CheckinScreen({super.key});
 
@@ -16,6 +16,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
   CheckinStatusKind _status = CheckinStatusKind.ok;
   final _locationCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
+  var _hydrated = false;
+  var _saving = false;
 
   @override
   void dispose() {
@@ -24,22 +26,54 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     super.dispose();
   }
 
-  void _publish() {
-    // Extension : persister dans Checkins + envoyer paquet mesh type=checkin.
-    final identity = ref.read(localIdentityProvider);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Check-in « ${_status.labelFr} » enregistré localement '
-          '(stub) pour ${identity.displayName}.',
+  Future<void> _publish() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final identity = await ref.read(localIdentityProvider.future);
+      await ref.read(checkinsRepositoryProvider).save(
+            identityId: identity.id,
+            status: _status,
+            note: _noteCtrl.text,
+            approxLocationLabel: _locationCtrl.text,
+          );
+      ref.invalidate(latestCheckinProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Check-in « ${_status.labelFr} » enregistré.'),
         ),
-      ),
-    );
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Enregistrement impossible : $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _hydrateFrom(AsyncValue latest) {
+    latest.whenData((checkin) {
+      if (_hydrated || checkin == null) return;
+      _hydrated = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          _status = checkinStatusFromIndex(checkin.status);
+          _locationCtrl.text = checkin.approxLocationLabel ?? '';
+          _noteCtrl.text = checkin.note ?? '';
+        });
+      });
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final latestAsync = ref.watch(latestCheckinProvider);
+    _hydrateFrom(latestAsync);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Check-in')),
@@ -47,11 +81,48 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
           Text(
-            'Partagez un statut simple avec votre cercle de confiance. '
-            'Visible localement uniquement (pas de serveur).',
+            'Enregistrez un statut simple. Données stockées localement, '
+            'sans serveur.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: 16),
+          latestAsync.when(
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Text(
+              'Impossible de lire le dernier check-in : $error',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+            data: (checkin) {
+              if (checkin == null) {
+                return Text(
+                  'Aucun check-in pour le moment.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                );
+              }
+              final status = checkinStatusFromIndex(checkin.status);
+              return Card(
+                child: ListTile(
+                  leading: const Icon(Icons.history),
+                  title: Text('Dernier statut : ${status.labelFr}'),
+                  subtitle: Text(
+                    [
+                      if (checkin.approxLocationLabel != null &&
+                          checkin.approxLocationLabel!.isNotEmpty)
+                        checkin.approxLocationLabel!,
+                      if (checkin.note != null && checkin.note!.isNotEmpty)
+                        checkin.note!,
+                      _formatWhen(checkin.updatedAt),
+                    ].join(' · '),
+                  ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 20),
           Text(
@@ -98,12 +169,19 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
           ),
           const SizedBox(height: 24),
           FilledButton.icon(
-            onPressed: _publish,
+            onPressed: _saving ? null : _publish,
             icon: const Icon(Icons.check),
-            label: const Text('Mettre à jour mon check-in'),
+            label: Text(_saving ? 'Enregistrement…' : 'Mettre à jour mon check-in'),
           ),
         ],
       ),
     );
   }
+}
+
+String _formatWhen(DateTime dt) {
+  final local = dt.toLocal();
+  final hh = local.hour.toString().padLeft(2, '0');
+  final mm = local.minute.toString().padLeft(2, '0');
+  return '${local.day}/${local.month} $hh:$mm';
 }

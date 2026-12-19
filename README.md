@@ -99,10 +99,28 @@ Régénérer le code Drift après modification de `lib/core/storage/database.dar
 dart run build_runner build --delete-conflicting-outputs
 ```
 
+### Web (Chrome)
+
+Drift a besoin de `web/sqlite3.wasm` et `web/drift_worker.dart.js`
+(déjà versionnés). `dart run drift_flutter build` n’existe pas dans
+`drift_flutter` 0.2.x. Pour régénérer le worker :
+
+```bash
+dart compile js -O4 -o web/drift_worker.dart.js \
+  --packages=.dart_tool/package_config.json \
+  "$HOME/.pub-cache/hosted/pub.dev/drift-2.31.0/web/drift_worker.dart"
+```
+
+Puis :
+
+```bash
+flutter run -d chrome
+```
+
 ## État actuel
 
-Squelette Flutter du MVP : navigation complète, thème sombre, services stub (crypto / mesh / Drift), écrans placeholder fonctionnels.  
-Pas d’intégration Bluetooth réelle ni de bootstrap d’identité persistée pour l’instant.
+MVP offline-first local : messagerie persistée, ressources, check-in, identité locale Drift.  
+Pas d’intégration Bluetooth réelle (mesh stub). Chiffrement E2E réel encore à brancher (messages encodés UTF-8 pour l’instant).
 
 ## Licence
 
