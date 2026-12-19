@@ -1,27 +1,30 @@
-/// Statut de check-in pour le cercle de confiance.
+/// Statut de check-in pour le cercle de confiance (MVP).
 enum CheckinStatusKind {
-  /// « Je vais bien »
+  /// « OK »
   ok,
-
-  /// « En mouvement »
-  moving,
 
   /// « Besoin d'aide »
   needHelp,
+
+  /// « Urgence »
+  emergency,
 }
 
 extension CheckinStatusKindLabel on CheckinStatusKind {
   String get labelFr => switch (this) {
-        CheckinStatusKind.ok => 'Je vais bien',
-        CheckinStatusKind.moving => 'En mouvement',
+        CheckinStatusKind.ok => 'OK',
         CheckinStatusKind.needHelp => "Besoin d'aide",
+        CheckinStatusKind.emergency => 'Urgence',
       };
 
-  String get shortFr => switch (this) {
-        CheckinStatusKind.ok => 'OK',
-        CheckinStatusKind.moving => 'En route',
-        CheckinStatusKind.needHelp => 'Aide',
-      };
+  String get shortFr => labelFr;
+}
+
+CheckinStatusKind checkinStatusFromIndex(int index) {
+  if (index < 0 || index >= CheckinStatusKind.values.length) {
+    return CheckinStatusKind.ok;
+  }
+  return CheckinStatusKind.values[index];
 }
 
 class CheckinEntry {

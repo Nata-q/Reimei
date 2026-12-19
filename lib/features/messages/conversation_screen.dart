@@ -159,6 +159,12 @@ class _MessageComposerState extends State<_MessageComposer> {
     try {
       await widget.onSend(text);
       _controller.clear();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Envoi impossible : $error')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }

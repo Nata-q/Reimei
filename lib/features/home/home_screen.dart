@@ -10,8 +10,12 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final identity = ref.watch(localIdentityProvider);
+    final identityAsync = ref.watch(localIdentityProvider);
     final theme = Theme.of(context);
+    final displayName = identityAsync.maybeWhen(
+      data: (identity) => identity.displayName,
+      orElse: () => '…',
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -21,7 +25,7 @@ class HomeScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
           Text(
-            'Bonjour, ${identity.displayName}',
+            'Bonjour, $displayName',
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w600,
             ),

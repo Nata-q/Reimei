@@ -92,17 +92,20 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 1;
 
+  /// Ouvre SQLite : fichier local (Android/desktop) ou WASM (Chrome).
+  ///
+  /// Web : `sqlite3.wasm` + `drift_worker.dart.js` doivent être servis depuis
+  /// `web/`. Compiler le worker :
+  /// `dart compile js -O4 -o web/drift_worker.dart.js <drift>/web/drift_worker.dart`
   static QueryExecutor _open() {
     return driftDatabase(
       name: 'reimei',
       native: const DriftNativeOptions(
         databaseDirectory: getApplicationSupportDirectory,
       ),
-      // Requis pour `flutter run -d chrome/edge` (sinon erreur web parameter).
-      // Assets à servir depuis /web : sqlite3.wasm + drift_worker.js
       web: DriftWebOptions(
         sqlite3Wasm: Uri.parse('sqlite3.wasm'),
-        driftWorker: Uri.parse('drift_worker.js'),
+        driftWorker: Uri.parse('drift_worker.dart.js'),
       ),
     );
   }

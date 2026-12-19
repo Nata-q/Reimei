@@ -4,8 +4,11 @@ import 'crypto/crypto_service.dart';
 import 'mesh/mesh_transport.dart';
 import 'mesh/stub_mesh_transport.dart';
 import 'models/identity.dart';
+import 'storage/checkins_repository.dart';
 import 'storage/database.dart';
+import 'storage/identity_repository.dart';
 import 'storage/messages_repository.dart';
+import 'storage/resources_repository.dart';
 
 /// Base SQLite Drift (une instance app-wide).
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -24,6 +27,33 @@ final conversationsProvider = FutureProvider<List<Conversation>>((ref) {
   return ref.watch(messagesRepositoryProvider).getConversations();
 });
 
+final resourcesRepositoryProvider = Provider<ResourcesRepository>((ref) {
+  return ResourcesRepository(ref.watch(appDatabaseProvider));
+});
+
+final resourcesProvider = FutureProvider<List<Resource>>((ref) {
+  return ref.watch(resourcesRepositoryProvider).getAll();
+});
+
+final checkinsRepositoryProvider = Provider<CheckinsRepository>((ref) {
+  return CheckinsRepository(ref.watch(appDatabaseProvider));
+});
+
+final identityRepositoryProvider = Provider<IdentityRepository>((ref) {
+  return IdentityRepository(ref.watch(appDatabaseProvider));
+});
+
+/// Identité locale persistée (créée au premier lancement).
+final localIdentityProvider = FutureProvider<LocalIdentity>((ref) {
+  return ref.watch(identityRepositoryProvider).loadOrCreate();
+});
+
+/// Dernier check-in de l'identité locale.
+final latestCheckinProvider = FutureProvider<Checkin?>((ref) async {
+  final identity = await ref.watch(localIdentityProvider.future);
+  return ref.watch(checkinsRepositoryProvider).getLatestFor(identity.id);
+});
+
 /// Chiffrement E2E.
 final cryptoServiceProvider = Provider<CryptoService>((ref) {
   return CryptoService();
@@ -34,16 +64,4 @@ final meshTransportProvider = Provider<MeshTransport>((ref) {
   final stub = StubMeshTransport();
   ref.onDispose(stub.dispose);
   return stub;
-});
-
-/// Identité locale placeholder (pas encore bootstrap Drift / clés).
-///
-/// Extension : charger ou créer via [CryptoService.generateKeyPair] + table
-/// [StoredIdentities], puis sécuriser la clé privée hors SQLite.
-final localIdentityProvider = Provider<LocalIdentity>((ref) {
-  return const LocalIdentity(
-    id: 'local-placeholder',
-    displayName: 'Moi',
-    publicKeyFingerprint: '--------',
-  );
 });
