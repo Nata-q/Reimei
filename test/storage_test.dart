@@ -44,16 +44,28 @@ void main() {
 
   test('ressource et check-in persistent', () async {
     final resources = ResourcesRepository(db);
+    final categories = await resources.getCategories();
+    expect(categories.where((c) => c.isFixed), hasLength(5));
+    expect(categories.map((c) => c.name), containsAll(['Eau', 'Nourriture']));
+
+    final custom = await resources.createCategory('Vêtements');
+    expect(custom.name, 'Vêtements');
+    expect((await resources.getCategories()).any((c) => c.id == custom.id), isTrue);
+
     await resources.add(
       kind: ResourceKind.surplus,
       title: '6 bouteilles',
-      category: ResourceCategory.water,
+      categoryId: 'fixed-water',
+      notes: 'eau potable',
+      approxLocationLabel: 'hall',
     );
     final stored = await resources.getAll();
     expect(stored, hasLength(1));
-    expect(stored.first.category, ResourceCategory.water.index);
+    expect(stored.first.categoryId, 'fixed-water');
     expect(stored.first.title, '6 bouteilles');
     expect(stored.first.quantity, 1);
+    expect(stored.first.notes, 'eau potable');
+    expect(stored.first.approxLocationLabel, 'hall');
 
     await resources.adjustQuantity(stored.first.id, 2);
     await resources.adjustQuantity(stored.first.id, -1);
@@ -62,6 +74,21 @@ void main() {
 
     await resources.adjustQuantity(stored.first.id, -5);
     expect((await resources.getAll()).first.quantity, 0);
+
+    await resources.setStatus(stored.first.id, ResourceStatus.shared);
+    expect((await resources.getAll()).first.status, ResourceStatus.shared.index);
+
+    await resources.setStatus(stored.first.id, ResourceStatus.resolved);
+    expect(await resources.getAll(), isEmpty);
+
+    await resources.add(
+      kind: ResourceKind.need,
+      title: 'Couverture',
+      categoryId: custom.id,
+    );
+    final need = (await resources.getAll()).single;
+    await resources.delete(need.id);
+    expect(await resources.getAll(), isEmpty);
 
     final identity = await IdentityRepository(db).loadOrCreate();
     final checkins = CheckinsRepository(db);

@@ -6,7 +6,7 @@ import '../../core/providers.dart';
 import '../../core/storage/database.dart';
 import 'resource_category_icon.dart';
 
-/// Ressources locales (surplus / besoin) persistées dans Drift.
+/// Inventaire local : surplus et besoins, persistés dans Drift.
 class ResourcesScreen extends ConsumerStatefulWidget {
   const ResourcesScreen({super.key});
 
@@ -17,48 +17,107 @@ class ResourcesScreen extends ConsumerStatefulWidget {
 class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
   ResourceKind _filter = ResourceKind.surplus;
 
-  Future<void> _adjustQuantity(Resource item, int delta) async {
+  void _refresh() {
+    ref.invalidate(resourcesProvider);
+    ref.invalidate(resourceCategoriesProvider);
+  }
+
+  Future<void> _run(Future<void> Function() action, String failure) async {
     try {
-      await ref.read(resourcesRepositoryProvider).adjustQuantity(item.id, delta);
-      ref.invalidate(resourcesProvider);
+      await action();
+      _refresh();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Mise à jour impossible : $error')),
+        SnackBar(content: Text('$failure : $error')),
       );
     }
   }
 
+  Future<void> _adjustQuantity(Resource item, int delta) {
+    return _run(
+      () => ref.read(resourcesRepositoryProvider).adjustQuantity(item.id, delta),
+      'Mise à jour impossible',
+    );
+  }
+
+  Future<void> _delete(Resource item) async {
+    await _run(
+      () => ref.read(resourcesRepositoryProvider).delete(item.id),
+      'Suppression impossible',
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('« ${item.title} » supprimé')),
+    );
+  }
+
+  Future<void> _setStatus(Resource item, ResourceStatus status) {
+    return _run(
+      () => ref.read(resourcesRepositoryProvider).setStatus(item.id, status),
+      'Mise à jour impossible',
+    );
+  }
+
+  Future<void> _createCategory() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => const _NameDialog(
+        title: 'Nouvelle catégorie',
+        label: 'Nom de la catégorie',
+      ),
+    );
+    if (name == null) return;
+    await _run(
+      () => ref.read(resourcesRepositoryProvider).createCategory(name),
+      'Création impossible',
+    );
+  }
+
   Future<void> _addResource() async {
+    final categories = await ref.read(resourceCategoriesProvider.future);
+    if (!mounted) return;
     final result = await showDialog<_NewResource>(
       context: context,
-      builder: (ctx) => const _AddResourceDialog(),
+      builder: (ctx) => _AddResourceDialog(categories: categories),
     );
     if (result == null) return;
 
-    try {
-      await ref.read(resourcesRepositoryProvider).add(
-            kind: result.kind,
-            title: result.title,
-            category: result.category,
-            notes: result.notes,
-          );
-      ref.invalidate(resourcesProvider);
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Ajout impossible : $error')),
+    await _run(() async {
+      final repo = ref.read(resourcesRepositoryProvider);
+      var categoryId = result.categoryId;
+      final newName = result.newCategoryName;
+      if (newName != null && newName.isNotEmpty) {
+        final created = await repo.createCategory(newName);
+        categoryId = created.id;
+      }
+      await repo.add(
+        kind: result.kind,
+        title: result.title,
+        categoryId: categoryId,
+        notes: result.notes,
+        approxLocationLabel: result.location,
       );
-    }
+    }, 'Ajout impossible');
   }
 
   @override
   Widget build(BuildContext context) {
     final asyncItems = ref.watch(resourcesProvider);
+    final asyncCategories = ref.watch(resourceCategoriesProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ressources')),
+      appBar: AppBar(
+        title: const Text('Ressources'),
+        actions: [
+          IconButton(
+            tooltip: 'Nouvelle catégorie',
+            onPressed: _createCategory,
+            icon: const Icon(Icons.create_new_folder_outlined),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addResource,
         child: const Icon(Icons.add),
@@ -98,25 +157,44 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
                 ),
               ),
               data: (all) {
-                final items = all
+                final categories = asyncCategories.maybeWhen(
+                  data: (value) => value,
+                  orElse: () => const <StoredResourceCategory>[],
+                );
+                final surplusCount =
+                    all.where((e) => e.kind == ResourceKind.surplus.index).length;
+                final needCount =
+                    all.where((e) => e.kind == ResourceKind.need.index).length;
+                final filtered = all
                     .where((e) => e.kind == _filter.index)
                     .toList(growable: false);
+
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
                   children: [
-                    for (final category in kPrincipalResourceCategories)
-                      _CategorySection(
-                        category: category,
-                        items: items
-                            .where(
-                              (item) =>
-                                  resourceCategoryFromIndex(item.category)
-                                      .principalGroup ==
-                                  category,
-                            )
-                            .toList(growable: false),
-                        onAdjust: _adjustQuantity,
+                    Text(
+                      _summaryLabel(surplusCount, needCount),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (filtered.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 24),
+                        child: Text(
+                          _filter == ResourceKind.surplus
+                              ? 'Aucun surplus'
+                              : 'Aucun besoin',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    else
+                      ..._sections(categories, filtered),
                   ],
                 );
               },
@@ -126,18 +204,64 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
       ),
     );
   }
+
+  List<Widget> _sections(
+    List<StoredResourceCategory> categories,
+    List<Resource> items,
+  ) {
+    final byId = {for (final category in categories) category.id: category};
+    final grouped = <String, List<Resource>>{};
+    for (final item in items) {
+      grouped.putIfAbsent(item.categoryId, () => []).add(item);
+    }
+    for (final list in grouped.values) {
+      list.sort((a, b) {
+        final aDate = a.updatedAt ?? a.createdAt;
+        final bDate = b.updatedAt ?? b.createdAt;
+        return bDate.compareTo(aDate);
+      });
+    }
+
+    final orderedIds = <String>[
+      ...categories.map((c) => c.id).where(grouped.containsKey),
+      ...grouped.keys.where((id) => !byId.containsKey(id)),
+    ];
+
+    return [
+      for (final id in orderedIds)
+        _CategorySection(
+          name: byId[id]?.name ?? 'Autre',
+          iconKey: byId[id]?.iconKey ?? 'other',
+          items: grouped[id]!,
+          onAdjust: _adjustQuantity,
+          onDelete: _delete,
+          onStatus: _setStatus,
+        ),
+    ];
+  }
+
+  String _summaryLabel(int surplus, int needs) {
+    final needLabel = needs == 1 ? '1 besoin' : '$needs besoins';
+    return '$surplus surplus · $needLabel';
+  }
 }
 
 class _CategorySection extends StatelessWidget {
   const _CategorySection({
-    required this.category,
+    required this.name,
+    required this.iconKey,
     required this.items,
     required this.onAdjust,
+    required this.onDelete,
+    required this.onStatus,
   });
 
-  final ResourceCategory category;
+  final String name;
+  final String iconKey;
   final List<Resource> items;
   final Future<void> Function(Resource item, int delta) onAdjust;
+  final Future<void> Function(Resource item) onDelete;
+  final Future<void> Function(Resource item, ResourceStatus status) onStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -151,11 +275,11 @@ class _CategorySection extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(
               children: [
-                ResourceCategoryIcon(category: category, size: 32),
+                ResourceCategoryIcon(iconKey: iconKey, size: 28),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    category.labelFr,
+                    name,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -170,43 +294,178 @@ class _CategorySection extends StatelessWidget {
               ],
             ),
           ),
-          if (items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 38, bottom: 4),
-              child: Text(
-                'Aucun article',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+          ...items.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Dismissible(
+                key: ValueKey(item.id),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 16),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.error.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.delete_outline, color: theme.colorScheme.error),
+                ),
+                onDismissed: (_) => onDelete(item),
+                child: _ResourceTile(
+                  item: item,
+                  onAdjust: onAdjust,
+                  onDelete: onDelete,
+                  onStatus: onStatus,
                 ),
               ),
-            )
-          else
-            ...items.map((item) {
-              final notes = item.notes;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Card(
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
-                    leading: ResourceCategoryIcon(
-                      category: resourceCategoryFromIndex(item.category),
-                      size: 22,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    title: Text(item.title),
-                    subtitle: notes == null || notes.isEmpty ? null : Text(notes),
-                    trailing: _QuantityStepper(
-                      quantity: item.quantity,
-                      onMinus: item.quantity <= 0
-                          ? null
-                          : () => onAdjust(item, -1),
-                      onPlus: () => onAdjust(item, 1),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResourceTile extends StatelessWidget {
+  const _ResourceTile({
+    required this.item,
+    required this.onAdjust,
+    required this.onDelete,
+    required this.onStatus,
+  });
+
+  final Resource item;
+  final Future<void> Function(Resource item, int delta) onAdjust;
+  final Future<void> Function(Resource item) onDelete;
+  final Future<void> Function(Resource item, ResourceStatus status) onStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final kind = item.kind == ResourceKind.need.index
+        ? ResourceKind.need
+        : ResourceKind.surplus;
+    final status = resourceStatusFromIndex(item.status);
+    final details = <String>[
+      if (item.notes != null && item.notes!.trim().isNotEmpty) item.notes!.trim(),
+      if (item.approxLocationLabel != null &&
+          item.approxLocationLabel!.trim().isNotEmpty)
+        item.approxLocationLabel!.trim(),
+    ];
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-              );
-            }),
-        ],
+                _QuantityStepper(
+                  quantity: item.quantity,
+                  onMinus:
+                      item.quantity <= 0 ? null : () => onAdjust(item, -1),
+                  onPlus: () => onAdjust(item, 1),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'Actions',
+                  onSelected: (value) {
+                    switch (value) {
+                      case 'share':
+                        onStatus(
+                          item,
+                          status == ResourceStatus.shared
+                              ? ResourceStatus.active
+                              : ResourceStatus.shared,
+                        );
+                      case 'resolve':
+                        onStatus(item, ResourceStatus.resolved);
+                      case 'delete':
+                        onDelete(item);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'share',
+                      child: Text(
+                        status == ResourceStatus.shared
+                            ? 'Retirer le partage'
+                            : 'Marquer partagée',
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'resolve',
+                      child: Text('Marquer résolue'),
+                    ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Supprimer'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _Badge(
+                  label: kind == ResourceKind.surplus ? 'Surplus' : 'Besoin',
+                  color: kind == ResourceKind.surplus
+                      ? theme.colorScheme.primary
+                      : const Color(0xFFE0A15A),
+                ),
+                if (status == ResourceStatus.shared)
+                  _Badge(
+                    label: 'Partagée',
+                    color: theme.colorScheme.secondary,
+                  ),
+              ],
+            ),
+            if (details.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                details.join(' · '),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
       ),
     );
   }
@@ -231,11 +490,12 @@ class _QuantityStepper extends StatelessWidget {
       children: [
         IconButton(
           tooltip: 'Diminuer',
+          visualDensity: VisualDensity.compact,
           onPressed: onMinus,
           icon: const Icon(Icons.remove),
         ),
         SizedBox(
-          width: 28,
+          width: 24,
           child: Text(
             '$quantity',
             textAlign: TextAlign.center,
@@ -246,6 +506,7 @@ class _QuantityStepper extends StatelessWidget {
         ),
         IconButton(
           tooltip: 'Augmenter',
+          visualDensity: VisualDensity.compact,
           onPressed: onPlus,
           icon: const Icon(Icons.add),
         ),
@@ -258,18 +519,24 @@ class _NewResource {
   const _NewResource({
     required this.title,
     required this.kind,
-    required this.category,
+    required this.categoryId,
+    this.newCategoryName,
     this.notes,
+    this.location,
   });
 
   final String title;
   final ResourceKind kind;
-  final ResourceCategory category;
+  final String categoryId;
+  final String? newCategoryName;
   final String? notes;
+  final String? location;
 }
 
 class _AddResourceDialog extends StatefulWidget {
-  const _AddResourceDialog();
+  const _AddResourceDialog({required this.categories});
+
+  final List<StoredResourceCategory> categories;
 
   @override
   State<_AddResourceDialog> createState() => _AddResourceDialogState();
@@ -278,26 +545,44 @@ class _AddResourceDialog extends StatefulWidget {
 class _AddResourceDialogState extends State<_AddResourceDialog> {
   final _titleCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
+  final _locationCtrl = TextEditingController();
+  final _newCategoryCtrl = TextEditingController();
   ResourceKind _kind = ResourceKind.surplus;
-  ResourceCategory _category = ResourceCategory.water;
+  late String _categoryId;
+  bool _creatingCategory = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _categoryId = widget.categories.isEmpty
+        ? 'fixed-water'
+        : widget.categories.first.id;
+  }
 
   @override
   void dispose() {
     _titleCtrl.dispose();
     _notesCtrl.dispose();
+    _locationCtrl.dispose();
+    _newCategoryCtrl.dispose();
     super.dispose();
   }
 
   void _submit() {
     final title = _titleCtrl.text.trim();
     if (title.isEmpty) return;
+    final newName = _newCategoryCtrl.text.trim();
+    if (_creatingCategory && newName.isEmpty) return;
     final notes = _notesCtrl.text.trim();
+    final location = _locationCtrl.text.trim();
     Navigator.of(context).pop(
       _NewResource(
         title: title,
         kind: _kind,
-        category: _category,
+        categoryId: _categoryId,
+        newCategoryName: _creatingCategory ? newName : null,
         notes: notes.isEmpty ? null : notes,
+        location: location.isEmpty ? null : location,
       ),
     );
   }
@@ -329,21 +614,46 @@ class _AddResourceDialogState extends State<_AddResourceDialog> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final category in kPrincipalResourceCategories)
+                for (final category in widget.categories)
                   ChoiceChip(
-                    selected: _category == category,
+                    selected: !_creatingCategory && _categoryId == category.id,
                     showCheckmark: false,
                     avatar: ResourceCategoryIcon(
-                      category: category,
-                      size: 20,
+                      iconKey: category.iconKey,
+                      size: 18,
                     ),
-                    label: Text(category.labelFr),
+                    label: Text(
+                      category.name,
+                      overflow: TextOverflow.visible,
+                    ),
                     onSelected: (_) {
-                      setState(() => _category = category);
+                      setState(() {
+                        _creatingCategory = false;
+                        _categoryId = category.id;
+                      });
                     },
                   ),
+                ChoiceChip(
+                  selected: _creatingCategory,
+                  showCheckmark: false,
+                  avatar: const Icon(Icons.add, size: 18),
+                  label: const Text('Nouvelle'),
+                  onSelected: (_) {
+                    setState(() => _creatingCategory = true);
+                  },
+                ),
               ],
             ),
+            if (_creatingCategory) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _newCategoryCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Nom de la nouvelle catégorie',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             SegmentedButton<ResourceKind>(
               segments: const [
@@ -370,6 +680,14 @@ class _AddResourceDialogState extends State<_AddResourceDialog> {
                 border: OutlineInputBorder(),
               ),
             ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _locationCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Lieu approximatif (optionnel)',
+                border: OutlineInputBorder(),
+              ),
+            ),
           ],
         ),
       ),
@@ -381,6 +699,60 @@ class _AddResourceDialogState extends State<_AddResourceDialog> {
         FilledButton(
           onPressed: _submit,
           child: const Text('Ajouter'),
+        ),
+      ],
+    );
+  }
+}
+
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.title, required this.label});
+
+  final String title;
+  final String label;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: widget.label,
+          border: const OutlineInputBorder(),
+        ),
+        onSubmitted: (value) {
+          final name = value.trim();
+          if (name.isEmpty) return;
+          Navigator.of(context).pop(name);
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final name = _ctrl.text.trim();
+            if (name.isEmpty) return;
+            Navigator.of(context).pop(name);
+          },
+          child: const Text('Créer'),
         ),
       ],
     );

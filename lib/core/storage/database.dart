@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../models/resource_item.dart';
+
 part 'database.g.dart';
 
 /// Tables Drift — stockage local offline-first.
@@ -50,17 +52,37 @@ class Messages extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Catégories de ressources, fixes et personnalisées.
+class StoredResourceCategories extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  /// water, food, medical, energy, other, custom
+  TextColumn get iconKey => text()();
+  BoolColumn get isFixed => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 class Resources extends Table {
   TextColumn get id => text()();
   /// 0 = surplus, 1 = besoin
   IntColumn get kind => integer()();
+  /// Ancien index de catégorie, conservé pour la migration.
   IntColumn get category => integer()();
+  TextColumn get categoryId =>
+      text().withDefault(const Constant('fixed-other'))();
   TextColumn get title => text()();
   TextColumn get notes => text().nullable()();
   TextColumn get approxLocationLabel => text().nullable()();
   /// Quantité de l'article (surplus ou besoin).
   IntColumn get quantity => integer().withDefault(const Constant(1))();
+  /// 0 = active, 1 = partagée, 2 = résolue
+  IntColumn get status => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -84,6 +106,7 @@ class Checkins extends Table {
     StoredIdentities,
     Conversations,
     Messages,
+    StoredResourceCategories,
     Resources,
     Checkins,
   ],
@@ -92,17 +115,61 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (migrator) => migrator.createAll(),
+        onCreate: (migrator) async {
+          await migrator.createAll();
+          await seedFixedCategories();
+        },
         onUpgrade: (migrator, from, to) async {
           if (from < 2) {
             await migrator.addColumn(resources, resources.quantity);
           }
+          if (from < 3) {
+            await migrator.createTable(storedResourceCategories);
+            await migrator.addColumn(resources, resources.categoryId);
+            await migrator.addColumn(resources, resources.status);
+            await migrator.addColumn(resources, resources.updatedAt);
+            await seedFixedCategories();
+            await _migrateLegacyCategories();
+          }
+        },
+        beforeOpen: (details) async {
+          await seedFixedCategories();
         },
       );
+
+  /// Insère les 5 catégories fixes si elles manquent.
+  Future<void> seedFixedCategories() async {
+    final now = DateTime.now();
+    for (final category in kFixedResourceCategories) {
+      await into(storedResourceCategories).insert(
+        StoredResourceCategoriesCompanion.insert(
+          id: category.id,
+          name: category.name,
+          iconKey: category.iconKey,
+          isFixed: const Value(true),
+          sortOrder: category.sortOrder,
+          createdAt: now,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+  }
+
+  Future<void> _migrateLegacyCategories() async {
+    final rows = await select(resources).get();
+    for (final row in rows) {
+      await (update(resources)..where((t) => t.id.equals(row.id))).write(
+        ResourcesCompanion(
+          categoryId: Value(fixedCategoryIdFromLegacyIndex(row.category)),
+          updatedAt: Value(row.updatedAt ?? row.createdAt),
+        ),
+      );
+    }
+  }
 
   /// Ouvre SQLite : fichier local (Android/desktop) ou WASM (Chrome).
   ///

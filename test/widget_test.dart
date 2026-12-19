@@ -32,10 +32,9 @@ void main() {
     await tester.tap(find.text('Ressources').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Eau'), findsOneWidget);
-    expect(find.text('Épicerie'), findsOneWidget);
-    expect(find.text('Œufs'), findsOneWidget);
-    expect(find.text('Viande et poissons'), findsOneWidget);
-    expect(find.text('Autre'), findsOneWidget);
+    expect(find.text('0 surplus · 0 besoins'), findsOneWidget);
+    expect(find.text('Besoins'), findsWidgets);
+    expect(find.text('Aucun surplus'), findsOneWidget);
+    expect(find.byTooltip('Nouvelle catégorie'), findsOneWidget);
   });
 }

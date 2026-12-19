@@ -35,6 +35,11 @@ final resourcesProvider = FutureProvider<List<Resource>>((ref) {
   return ref.watch(resourcesRepositoryProvider).getAll();
 });
 
+final resourceCategoriesProvider =
+    FutureProvider<List<StoredResourceCategory>>((ref) {
+  return ref.watch(resourcesRepositoryProvider).getCategories();
+});
+
 final checkinsRepositoryProvider = Provider<CheckinsRepository>((ref) {
   return CheckinsRepository(ref.watch(appDatabaseProvider));
 });
