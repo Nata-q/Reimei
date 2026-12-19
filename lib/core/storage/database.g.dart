@@ -1025,6 +1025,421 @@ class MessagesCompanion extends UpdateCompanion<Message> {
   }
 }
 
+class $StoredResourceCategoriesTable extends StoredResourceCategories
+    with TableInfo<$StoredResourceCategoriesTable, StoredResourceCategory> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StoredResourceCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iconKeyMeta = const VerificationMeta(
+    'iconKey',
+  );
+  @override
+  late final GeneratedColumn<String> iconKey = GeneratedColumn<String>(
+    'icon_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isFixedMeta = const VerificationMeta(
+    'isFixed',
+  );
+  @override
+  late final GeneratedColumn<bool> isFixed = GeneratedColumn<bool>(
+    'is_fixed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_fixed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    iconKey,
+    isFixed,
+    sortOrder,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stored_resource_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredResourceCategory> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('icon_key')) {
+      context.handle(
+        _iconKeyMeta,
+        iconKey.isAcceptableOrUnknown(data['icon_key']!, _iconKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_iconKeyMeta);
+    }
+    if (data.containsKey('is_fixed')) {
+      context.handle(
+        _isFixedMeta,
+        isFixed.isAcceptableOrUnknown(data['is_fixed']!, _isFixedMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StoredResourceCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredResourceCategory(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      iconKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon_key'],
+      )!,
+      isFixed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_fixed'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StoredResourceCategoriesTable createAlias(String alias) {
+    return $StoredResourceCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class StoredResourceCategory extends DataClass
+    implements Insertable<StoredResourceCategory> {
+  final String id;
+  final String name;
+
+  /// water, food, medical, energy, other, custom
+  final String iconKey;
+  final bool isFixed;
+  final int sortOrder;
+  final DateTime createdAt;
+  const StoredResourceCategory({
+    required this.id,
+    required this.name,
+    required this.iconKey,
+    required this.isFixed,
+    required this.sortOrder,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['icon_key'] = Variable<String>(iconKey);
+    map['is_fixed'] = Variable<bool>(isFixed);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  StoredResourceCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return StoredResourceCategoriesCompanion(
+      id: Value(id),
+      name: Value(name),
+      iconKey: Value(iconKey),
+      isFixed: Value(isFixed),
+      sortOrder: Value(sortOrder),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory StoredResourceCategory.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredResourceCategory(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      iconKey: serializer.fromJson<String>(json['iconKey']),
+      isFixed: serializer.fromJson<bool>(json['isFixed']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'iconKey': serializer.toJson<String>(iconKey),
+      'isFixed': serializer.toJson<bool>(isFixed),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  StoredResourceCategory copyWith({
+    String? id,
+    String? name,
+    String? iconKey,
+    bool? isFixed,
+    int? sortOrder,
+    DateTime? createdAt,
+  }) => StoredResourceCategory(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    iconKey: iconKey ?? this.iconKey,
+    isFixed: isFixed ?? this.isFixed,
+    sortOrder: sortOrder ?? this.sortOrder,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  StoredResourceCategory copyWithCompanion(
+    StoredResourceCategoriesCompanion data,
+  ) {
+    return StoredResourceCategory(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      iconKey: data.iconKey.present ? data.iconKey.value : this.iconKey,
+      isFixed: data.isFixed.present ? data.isFixed.value : this.isFixed,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredResourceCategory(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('iconKey: $iconKey, ')
+          ..write('isFixed: $isFixed, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, iconKey, isFixed, sortOrder, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredResourceCategory &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.iconKey == this.iconKey &&
+          other.isFixed == this.isFixed &&
+          other.sortOrder == this.sortOrder &&
+          other.createdAt == this.createdAt);
+}
+
+class StoredResourceCategoriesCompanion
+    extends UpdateCompanion<StoredResourceCategory> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> iconKey;
+  final Value<bool> isFixed;
+  final Value<int> sortOrder;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const StoredResourceCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.iconKey = const Value.absent(),
+    this.isFixed = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StoredResourceCategoriesCompanion.insert({
+    required String id,
+    required String name,
+    required String iconKey,
+    this.isFixed = const Value.absent(),
+    required int sortOrder,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       iconKey = Value(iconKey),
+       sortOrder = Value(sortOrder),
+       createdAt = Value(createdAt);
+  static Insertable<StoredResourceCategory> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? iconKey,
+    Expression<bool>? isFixed,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (iconKey != null) 'icon_key': iconKey,
+      if (isFixed != null) 'is_fixed': isFixed,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StoredResourceCategoriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? iconKey,
+    Value<bool>? isFixed,
+    Value<int>? sortOrder,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return StoredResourceCategoriesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      iconKey: iconKey ?? this.iconKey,
+      isFixed: isFixed ?? this.isFixed,
+      sortOrder: sortOrder ?? this.sortOrder,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (iconKey.present) {
+      map['icon_key'] = Variable<String>(iconKey.value);
+    }
+    if (isFixed.present) {
+      map['is_fixed'] = Variable<bool>(isFixed.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredResourceCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('iconKey: $iconKey, ')
+          ..write('isFixed: $isFixed, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ResourcesTable extends Resources
     with TableInfo<$ResourcesTable, Resource> {
   @override
@@ -1060,6 +1475,18 @@ class $ResourcesTable extends Resources
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('fixed-other'),
+  );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
@@ -1089,6 +1516,28 @@ class $ResourcesTable extends Resources
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<int> status = GeneratedColumn<int>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1100,15 +1549,30 @@ class $ResourcesTable extends Resources
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     kind,
     category,
+    categoryId,
     title,
     notes,
     approxLocationLabel,
+    quantity,
+    status,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1143,6 +1607,12 @@ class $ResourcesTable extends Resources
     } else if (isInserting) {
       context.missing(_categoryMeta);
     }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
     if (data.containsKey('title')) {
       context.handle(
         _titleMeta,
@@ -1166,6 +1636,18 @@ class $ResourcesTable extends Resources
         ),
       );
     }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1173,6 +1655,12 @@ class $ResourcesTable extends Resources
       );
     } else if (isInserting) {
       context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
     }
     return context;
   }
@@ -1195,6 +1683,10 @@ class $ResourcesTable extends Resources
         DriftSqlType.int,
         data['${effectivePrefix}category'],
       )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
       title: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}title'],
@@ -1207,10 +1699,22 @@ class $ResourcesTable extends Resources
         DriftSqlType.string,
         data['${effectivePrefix}approx_location_label'],
       ),
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}status'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
     );
   }
 
@@ -1225,19 +1729,33 @@ class Resource extends DataClass implements Insertable<Resource> {
 
   /// 0 = surplus, 1 = besoin
   final int kind;
+
+  /// Ancien index de catégorie, conservé pour la migration.
   final int category;
+  final String categoryId;
   final String title;
   final String? notes;
   final String? approxLocationLabel;
+
+  /// Quantité de l'article (surplus ou besoin).
+  final int quantity;
+
+  /// 0 = active, 1 = partagée, 2 = résolue
+  final int status;
   final DateTime createdAt;
+  final DateTime? updatedAt;
   const Resource({
     required this.id,
     required this.kind,
     required this.category,
+    required this.categoryId,
     required this.title,
     this.notes,
     this.approxLocationLabel,
+    required this.quantity,
+    required this.status,
     required this.createdAt,
+    this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1245,6 +1763,7 @@ class Resource extends DataClass implements Insertable<Resource> {
     map['id'] = Variable<String>(id);
     map['kind'] = Variable<int>(kind);
     map['category'] = Variable<int>(category);
+    map['category_id'] = Variable<String>(categoryId);
     map['title'] = Variable<String>(title);
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
@@ -1252,7 +1771,12 @@ class Resource extends DataClass implements Insertable<Resource> {
     if (!nullToAbsent || approxLocationLabel != null) {
       map['approx_location_label'] = Variable<String>(approxLocationLabel);
     }
+    map['quantity'] = Variable<int>(quantity);
+    map['status'] = Variable<int>(status);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
     return map;
   }
 
@@ -1261,6 +1785,7 @@ class Resource extends DataClass implements Insertable<Resource> {
       id: Value(id),
       kind: Value(kind),
       category: Value(category),
+      categoryId: Value(categoryId),
       title: Value(title),
       notes: notes == null && nullToAbsent
           ? const Value.absent()
@@ -1268,7 +1793,12 @@ class Resource extends DataClass implements Insertable<Resource> {
       approxLocationLabel: approxLocationLabel == null && nullToAbsent
           ? const Value.absent()
           : Value(approxLocationLabel),
+      quantity: Value(quantity),
+      status: Value(status),
       createdAt: Value(createdAt),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
     );
   }
 
@@ -1281,12 +1811,16 @@ class Resource extends DataClass implements Insertable<Resource> {
       id: serializer.fromJson<String>(json['id']),
       kind: serializer.fromJson<int>(json['kind']),
       category: serializer.fromJson<int>(json['category']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
       title: serializer.fromJson<String>(json['title']),
       notes: serializer.fromJson<String?>(json['notes']),
       approxLocationLabel: serializer.fromJson<String?>(
         json['approxLocationLabel'],
       ),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      status: serializer.fromJson<int>(json['status']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
     );
   }
   @override
@@ -1296,10 +1830,14 @@ class Resource extends DataClass implements Insertable<Resource> {
       'id': serializer.toJson<String>(id),
       'kind': serializer.toJson<int>(kind),
       'category': serializer.toJson<int>(category),
+      'categoryId': serializer.toJson<String>(categoryId),
       'title': serializer.toJson<String>(title),
       'notes': serializer.toJson<String?>(notes),
       'approxLocationLabel': serializer.toJson<String?>(approxLocationLabel),
+      'quantity': serializer.toJson<int>(quantity),
+      'status': serializer.toJson<int>(status),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
     };
   }
 
@@ -1307,32 +1845,46 @@ class Resource extends DataClass implements Insertable<Resource> {
     String? id,
     int? kind,
     int? category,
+    String? categoryId,
     String? title,
     Value<String?> notes = const Value.absent(),
     Value<String?> approxLocationLabel = const Value.absent(),
+    int? quantity,
+    int? status,
     DateTime? createdAt,
+    Value<DateTime?> updatedAt = const Value.absent(),
   }) => Resource(
     id: id ?? this.id,
     kind: kind ?? this.kind,
     category: category ?? this.category,
+    categoryId: categoryId ?? this.categoryId,
     title: title ?? this.title,
     notes: notes.present ? notes.value : this.notes,
     approxLocationLabel: approxLocationLabel.present
         ? approxLocationLabel.value
         : this.approxLocationLabel,
+    quantity: quantity ?? this.quantity,
+    status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
   );
   Resource copyWithCompanion(ResourcesCompanion data) {
     return Resource(
       id: data.id.present ? data.id.value : this.id,
       kind: data.kind.present ? data.kind.value : this.kind,
       category: data.category.present ? data.category.value : this.category,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
       title: data.title.present ? data.title.value : this.title,
       notes: data.notes.present ? data.notes.value : this.notes,
       approxLocationLabel: data.approxLocationLabel.present
           ? data.approxLocationLabel.value
           : this.approxLocationLabel,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -1342,10 +1894,14 @@ class Resource extends DataClass implements Insertable<Resource> {
           ..write('id: $id, ')
           ..write('kind: $kind, ')
           ..write('category: $category, ')
+          ..write('categoryId: $categoryId, ')
           ..write('title: $title, ')
           ..write('notes: $notes, ')
           ..write('approxLocationLabel: $approxLocationLabel, ')
-          ..write('createdAt: $createdAt')
+          ..write('quantity: $quantity, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -1355,10 +1911,14 @@ class Resource extends DataClass implements Insertable<Resource> {
     id,
     kind,
     category,
+    categoryId,
     title,
     notes,
     approxLocationLabel,
+    quantity,
+    status,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -1367,39 +1927,55 @@ class Resource extends DataClass implements Insertable<Resource> {
           other.id == this.id &&
           other.kind == this.kind &&
           other.category == this.category &&
+          other.categoryId == this.categoryId &&
           other.title == this.title &&
           other.notes == this.notes &&
           other.approxLocationLabel == this.approxLocationLabel &&
-          other.createdAt == this.createdAt);
+          other.quantity == this.quantity &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ResourcesCompanion extends UpdateCompanion<Resource> {
   final Value<String> id;
   final Value<int> kind;
   final Value<int> category;
+  final Value<String> categoryId;
   final Value<String> title;
   final Value<String?> notes;
   final Value<String?> approxLocationLabel;
+  final Value<int> quantity;
+  final Value<int> status;
   final Value<DateTime> createdAt;
+  final Value<DateTime?> updatedAt;
   final Value<int> rowid;
   const ResourcesCompanion({
     this.id = const Value.absent(),
     this.kind = const Value.absent(),
     this.category = const Value.absent(),
+    this.categoryId = const Value.absent(),
     this.title = const Value.absent(),
     this.notes = const Value.absent(),
     this.approxLocationLabel = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ResourcesCompanion.insert({
     required String id,
     required int kind,
     required int category,
+    this.categoryId = const Value.absent(),
     required String title,
     this.notes = const Value.absent(),
     this.approxLocationLabel = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.status = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        kind = Value(kind),
@@ -1410,21 +1986,29 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     Expression<String>? id,
     Expression<int>? kind,
     Expression<int>? category,
+    Expression<String>? categoryId,
     Expression<String>? title,
     Expression<String>? notes,
     Expression<String>? approxLocationLabel,
+    Expression<int>? quantity,
+    Expression<int>? status,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (kind != null) 'kind': kind,
       if (category != null) 'category': category,
+      if (categoryId != null) 'category_id': categoryId,
       if (title != null) 'title': title,
       if (notes != null) 'notes': notes,
       if (approxLocationLabel != null)
         'approx_location_label': approxLocationLabel,
+      if (quantity != null) 'quantity': quantity,
+      if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1433,20 +2017,28 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     Value<String>? id,
     Value<int>? kind,
     Value<int>? category,
+    Value<String>? categoryId,
     Value<String>? title,
     Value<String?>? notes,
     Value<String?>? approxLocationLabel,
+    Value<int>? quantity,
+    Value<int>? status,
     Value<DateTime>? createdAt,
+    Value<DateTime?>? updatedAt,
     Value<int>? rowid,
   }) {
     return ResourcesCompanion(
       id: id ?? this.id,
       kind: kind ?? this.kind,
       category: category ?? this.category,
+      categoryId: categoryId ?? this.categoryId,
       title: title ?? this.title,
       notes: notes ?? this.notes,
       approxLocationLabel: approxLocationLabel ?? this.approxLocationLabel,
+      quantity: quantity ?? this.quantity,
+      status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1463,6 +2055,9 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     if (category.present) {
       map['category'] = Variable<int>(category.value);
     }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
     if (title.present) {
       map['title'] = Variable<String>(title.value);
     }
@@ -1474,8 +2069,17 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
         approxLocationLabel.value,
       );
     }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<int>(status.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -1489,10 +2093,14 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
           ..write('id: $id, ')
           ..write('kind: $kind, ')
           ..write('category: $category, ')
+          ..write('categoryId: $categoryId, ')
           ..write('title: $title, ')
           ..write('notes: $notes, ')
           ..write('approxLocationLabel: $approxLocationLabel, ')
+          ..write('quantity: $quantity, ')
+          ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1928,6 +2536,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $ConversationsTable conversations = $ConversationsTable(this);
   late final $MessagesTable messages = $MessagesTable(this);
+  late final $StoredResourceCategoriesTable storedResourceCategories =
+      $StoredResourceCategoriesTable(this);
   late final $ResourcesTable resources = $ResourcesTable(this);
   late final $CheckinsTable checkins = $CheckinsTable(this);
   @override
@@ -1938,6 +2548,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     storedIdentities,
     conversations,
     messages,
+    storedResourceCategories,
     resources,
     checkins,
   ];
@@ -2749,15 +3360,257 @@ typedef $$MessagesTableProcessedTableManager =
       Message,
       PrefetchHooks Function({bool conversationId})
     >;
+typedef $$StoredResourceCategoriesTableCreateCompanionBuilder =
+    StoredResourceCategoriesCompanion Function({
+      required String id,
+      required String name,
+      required String iconKey,
+      Value<bool> isFixed,
+      required int sortOrder,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$StoredResourceCategoriesTableUpdateCompanionBuilder =
+    StoredResourceCategoriesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> iconKey,
+      Value<bool> isFixed,
+      Value<int> sortOrder,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$StoredResourceCategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $StoredResourceCategoriesTable> {
+  $$StoredResourceCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get iconKey => $composableBuilder(
+    column: $table.iconKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isFixed => $composableBuilder(
+    column: $table.isFixed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StoredResourceCategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $StoredResourceCategoriesTable> {
+  $$StoredResourceCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get iconKey => $composableBuilder(
+    column: $table.iconKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isFixed => $composableBuilder(
+    column: $table.isFixed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StoredResourceCategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StoredResourceCategoriesTable> {
+  $$StoredResourceCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get iconKey =>
+      $composableBuilder(column: $table.iconKey, builder: (column) => column);
+
+  GeneratedColumn<bool> get isFixed =>
+      $composableBuilder(column: $table.isFixed, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$StoredResourceCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StoredResourceCategoriesTable,
+          StoredResourceCategory,
+          $$StoredResourceCategoriesTableFilterComposer,
+          $$StoredResourceCategoriesTableOrderingComposer,
+          $$StoredResourceCategoriesTableAnnotationComposer,
+          $$StoredResourceCategoriesTableCreateCompanionBuilder,
+          $$StoredResourceCategoriesTableUpdateCompanionBuilder,
+          (
+            StoredResourceCategory,
+            BaseReferences<
+              _$AppDatabase,
+              $StoredResourceCategoriesTable,
+              StoredResourceCategory
+            >,
+          ),
+          StoredResourceCategory,
+          PrefetchHooks Function()
+        > {
+  $$StoredResourceCategoriesTableTableManager(
+    _$AppDatabase db,
+    $StoredResourceCategoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StoredResourceCategoriesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$StoredResourceCategoriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$StoredResourceCategoriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> iconKey = const Value.absent(),
+                Value<bool> isFixed = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StoredResourceCategoriesCompanion(
+                id: id,
+                name: name,
+                iconKey: iconKey,
+                isFixed: isFixed,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String iconKey,
+                Value<bool> isFixed = const Value.absent(),
+                required int sortOrder,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => StoredResourceCategoriesCompanion.insert(
+                id: id,
+                name: name,
+                iconKey: iconKey,
+                isFixed: isFixed,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StoredResourceCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StoredResourceCategoriesTable,
+      StoredResourceCategory,
+      $$StoredResourceCategoriesTableFilterComposer,
+      $$StoredResourceCategoriesTableOrderingComposer,
+      $$StoredResourceCategoriesTableAnnotationComposer,
+      $$StoredResourceCategoriesTableCreateCompanionBuilder,
+      $$StoredResourceCategoriesTableUpdateCompanionBuilder,
+      (
+        StoredResourceCategory,
+        BaseReferences<
+          _$AppDatabase,
+          $StoredResourceCategoriesTable,
+          StoredResourceCategory
+        >,
+      ),
+      StoredResourceCategory,
+      PrefetchHooks Function()
+    >;
 typedef $$ResourcesTableCreateCompanionBuilder =
     ResourcesCompanion Function({
       required String id,
       required int kind,
       required int category,
+      Value<String> categoryId,
       required String title,
       Value<String?> notes,
       Value<String?> approxLocationLabel,
+      Value<int> quantity,
+      Value<int> status,
       required DateTime createdAt,
+      Value<DateTime?> updatedAt,
       Value<int> rowid,
     });
 typedef $$ResourcesTableUpdateCompanionBuilder =
@@ -2765,10 +3618,14 @@ typedef $$ResourcesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<int> kind,
       Value<int> category,
+      Value<String> categoryId,
       Value<String> title,
       Value<String?> notes,
       Value<String?> approxLocationLabel,
+      Value<int> quantity,
+      Value<int> status,
       Value<DateTime> createdAt,
+      Value<DateTime?> updatedAt,
       Value<int> rowid,
     });
 
@@ -2796,6 +3653,11 @@ class $$ResourcesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get title => $composableBuilder(
     column: $table.title,
     builder: (column) => ColumnFilters(column),
@@ -2811,8 +3673,23 @@ class $$ResourcesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2841,6 +3718,11 @@ class $$ResourcesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get title => $composableBuilder(
     column: $table.title,
     builder: (column) => ColumnOrderings(column),
@@ -2856,8 +3738,23 @@ class $$ResourcesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -2880,6 +3777,11 @@ class $$ResourcesTableAnnotationComposer
   GeneratedColumn<int> get category =>
       $composableBuilder(column: $table.category, builder: (column) => column);
 
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
 
@@ -2891,8 +3793,17 @@ class $$ResourcesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$ResourcesTableTableManager
@@ -2926,19 +3837,27 @@ class $$ResourcesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<int> kind = const Value.absent(),
                 Value<int> category = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String?> approxLocationLabel = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<int> status = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ResourcesCompanion(
                 id: id,
                 kind: kind,
                 category: category,
+                categoryId: categoryId,
                 title: title,
                 notes: notes,
                 approxLocationLabel: approxLocationLabel,
+                quantity: quantity,
+                status: status,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2946,19 +3865,27 @@ class $$ResourcesTableTableManager
                 required String id,
                 required int kind,
                 required int category,
+                Value<String> categoryId = const Value.absent(),
                 required String title,
                 Value<String?> notes = const Value.absent(),
                 Value<String?> approxLocationLabel = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<int> status = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ResourcesCompanion.insert(
                 id: id,
                 kind: kind,
                 category: category,
+                categoryId: categoryId,
                 title: title,
                 notes: notes,
                 approxLocationLabel: approxLocationLabel,
+                quantity: quantity,
+                status: status,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3210,6 +4137,11 @@ class $AppDatabaseManager {
       $$ConversationsTableTableManager(_db, _db.conversations);
   $$MessagesTableTableManager get messages =>
       $$MessagesTableTableManager(_db, _db.messages);
+  $$StoredResourceCategoriesTableTableManager get storedResourceCategories =>
+      $$StoredResourceCategoriesTableTableManager(
+        _db,
+        _db.storedResourceCategories,
+      );
   $$ResourcesTableTableManager get resources =>
       $$ResourcesTableTableManager(_db, _db.resources);
   $$CheckinsTableTableManager get checkins =>

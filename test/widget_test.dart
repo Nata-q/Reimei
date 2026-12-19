@@ -28,5 +28,13 @@ void main() {
     expect(find.text('Check-in'), findsWidgets);
     expect(find.text('Réglages'), findsWidgets);
     expect(find.text('Mode offline-first'), findsOneWidget);
+
+    await tester.tap(find.text('Ressources').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('0 surplus · 0 besoins'), findsOneWidget);
+    expect(find.text('Besoins'), findsWidgets);
+    expect(find.text('Aucun surplus'), findsOneWidget);
+    expect(find.byTooltip('Nouvelle catégorie'), findsOneWidget);
   });
 }
