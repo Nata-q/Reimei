@@ -10,7 +10,7 @@ import '../features/stock/personal_stock_screen.dart';
 import '../features/settings/settings_screen.dart';
 import 'shell.dart';
 
-/// Routes de l'application (navigation shell à 5 onglets).
+/// Routes de l'application (navigation shell à 6 onglets).
 ///
 /// Extension future : deep links locaux (ex. ouvrir une conversation),
 /// sans dépendre d'un backend.
@@ -31,8 +31,10 @@ final GoRouter appRouter = GoRouter(
               routes: [
                 GoRoute(
                   path: 'stock',
-                  name: 'stock',
-                  builder: (context, state) => const PersonalStockScreen(),
+                  redirect: (context, state) {
+                    final query = state.uri.query;
+                    return query.isEmpty ? '/stock' : '/stock?$query';
+                  },
                 ),
               ],
             ),
@@ -68,6 +70,15 @@ final GoRouter appRouter = GoRouter(
               path: '/resources',
               name: 'resources',
               builder: (context, state) => const ResourcesScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/stock',
+              name: 'stock',
+              builder: (context, state) => const PersonalStockScreen(),
             ),
           ],
         ),

@@ -48,10 +48,11 @@ abstract final class ReimeiTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: _surfaceContainer,
         indicatorColor: scheme.primary.withValues(alpha: 0.22),
+        height: 72,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 12,
+            fontSize: 11,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected ? scheme.primary : scheme.onSurfaceVariant,
           );

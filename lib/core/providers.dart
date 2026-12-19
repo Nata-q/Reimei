@@ -4,6 +4,7 @@ import 'crypto/crypto_service.dart';
 import 'mesh/mesh_transport.dart';
 import 'mesh/stub_mesh_transport.dart';
 import 'models/identity.dart';
+import 'models/ticker_message.dart';
 import 'storage/checkins_repository.dart';
 import 'storage/database.dart';
 import 'storage/identity_repository.dart';
@@ -72,6 +73,37 @@ final latestCheckinProvider = FutureProvider<Checkin?>((ref) async {
 final cryptoServiceProvider = Provider<CryptoService>((ref) {
   return CryptoService();
 });
+
+/// Messages du bandeau d'accueil.
+///
+/// Les défauts locaux restent visibles. [TickerMessages.addFromMesh] et
+/// [TickerMessages.addManual] permettent d'injecter d'autres sources plus tard.
+final tickerMessagesProvider =
+    NotifierProvider<TickerMessages, List<TickerMessage>>(TickerMessages.new);
+
+class TickerMessages extends Notifier<List<TickerMessage>> {
+  @override
+  List<TickerMessage> build() => List<TickerMessage>.of(kDefaultTickerMessages);
+
+  /// Ajoute un message saisi sur l'appareil.
+  void addManual(String text) => _append(text, TickerSource.manual);
+
+  /// Ajoute un message reçu via le mesh.
+  void addFromMesh(String text) => _append(text, TickerSource.mesh);
+
+  void _append(String text, TickerSource source) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    state = [
+      ...state,
+      TickerMessage(
+        id: '${source.name}-${DateTime.now().microsecondsSinceEpoch}',
+        text: trimmed,
+        source: source,
+      ),
+    ];
+  }
+}
 
 /// Transport mesh — stub aujourd'hui, BLE demain (même interface).
 final meshTransportProvider = Provider<MeshTransport>((ref) {

@@ -22,6 +22,11 @@ class AppShell extends StatelessWidget {
       selected: Icons.inventory_2,
     ),
     _NavDest(
+      label: 'Mon stock',
+      icon: Icons.warehouse_outlined,
+      selected: Icons.warehouse,
+    ),
+    _NavDest(
       label: 'Check-in',
       icon: Icons.favorite_border,
       selected: Icons.favorite,
@@ -48,6 +53,7 @@ class AppShell extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: _onTap,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
           for (final d in _destinations)
             NavigationDestination(
