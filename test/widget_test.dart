@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:reimei/app/app.dart';
 import 'package:reimei/core/providers.dart';
 import 'package:reimei/core/storage/database.dart';
+import 'package:reimei/core/storage/private_key_store.dart';
 
 /// Le bandeau défile en continu : on avance l'horloge sans attendre l'arrêt.
 Future<void> pumpUi(WidgetTester tester) async {
@@ -22,6 +23,7 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
+          privateKeyStoreProvider.overrideWithValue(MemoryPrivateKeyStore()),
         ],
         child: const ReimeiApp(),
       ),

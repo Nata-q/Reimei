@@ -9,6 +9,7 @@ import 'storage/checkins_repository.dart';
 import 'storage/database.dart';
 import 'storage/identity_repository.dart';
 import 'storage/messages_repository.dart';
+import 'storage/private_key_store.dart';
 import 'storage/personal_stock_repository.dart';
 import 'storage/resources_repository.dart';
 
@@ -54,8 +55,17 @@ final checkinsRepositoryProvider = Provider<CheckinsRepository>((ref) {
   return CheckinsRepository(ref.watch(appDatabaseProvider));
 });
 
+/// Graine privée hors SQLite. Les tests remplacent ce provider.
+final privateKeyStoreProvider = Provider<PrivateKeyStore>((ref) {
+  return SecurePrivateKeyStore();
+});
+
 final identityRepositoryProvider = Provider<IdentityRepository>((ref) {
-  return IdentityRepository(ref.watch(appDatabaseProvider));
+  return IdentityRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(privateKeyStoreProvider),
+    crypto: ref.watch(cryptoServiceProvider),
+  );
 });
 
 /// Identité locale persistée (créée au premier lancement).

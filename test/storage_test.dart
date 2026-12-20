@@ -5,6 +5,7 @@ import 'package:reimei/core/models/resource_item.dart';
 import 'package:reimei/core/storage/checkins_repository.dart';
 import 'package:reimei/core/storage/database.dart';
 import 'package:reimei/core/storage/identity_repository.dart';
+import 'package:reimei/core/storage/private_key_store.dart';
 import 'package:reimei/core/models/personal_stock.dart';
 import 'package:reimei/core/storage/messages_repository.dart';
 import 'package:reimei/core/storage/personal_stock_repository.dart';
@@ -22,7 +23,7 @@ void main() {
   });
 
   test('identité locale persistée après redémarrage simulé', () async {
-    final repo = IdentityRepository(db);
+    final repo = IdentityRepository(db, MemoryPrivateKeyStore());
     final first = await repo.loadOrCreate();
     final second = await repo.loadOrCreate();
     expect(second.id, first.id);
@@ -104,7 +105,8 @@ void main() {
     await resources.delete(need.id);
     expect(await resources.getAll(), isEmpty);
 
-    final identity = await IdentityRepository(db).loadOrCreate();
+    final identity =
+        await IdentityRepository(db, MemoryPrivateKeyStore()).loadOrCreate();
     final checkins = CheckinsRepository(db);
     await checkins.save(
       identityId: identity.id,
