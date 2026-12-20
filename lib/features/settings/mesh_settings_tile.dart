@@ -15,6 +15,20 @@ class _MeshSettingsTileState extends ConsumerState<MeshSettingsTile> {
   bool _busy = false;
 
   Future<void> _activate(BleMeshTransport mesh) async {
+    if (_busy) return;
+    final state =
+        ref.read(bleRadioStatusProvider).asData?.value.state ??
+        mesh.status.state;
+    if (state == BleRadioState.scanning) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Recherche déjà lancée. Aucun autre téléphone trouvé pour l’instant.',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       await mesh.requestPermissions();

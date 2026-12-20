@@ -12,51 +12,29 @@ class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   Future<void> _editDisplayName(BuildContext context, WidgetRef ref) async {
-    final identity = await ref.read(localIdentityProvider.future);
-    if (!context.mounted) return;
-    final controller = TextEditingController(text: identity.displayName);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: const Text('Nom affiché'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLength: IdentityRepository.maxDisplayNameLength,
-            decoration: const InputDecoration(
-              labelText: 'Nom',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (value) => Navigator.of(ctx).pop(value),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(controller.text),
-              child: const Text('Enregistrer'),
-            ),
-          ],
-        );
-      },
-    );
-    controller.dispose();
-    if (name == null) return;
-
     try {
-      await ref.read(identityRepositoryProvider).rename(name);
-      ref.invalidate(localIdentityProvider);
+      final identity = await ref.read(localIdentityProvider.future);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nom mis à jour.')),
+      final name = await showDialog<String>(
+        context: context,
+        builder: (_) => _DisplayNameDialog(initialName: identity.displayName),
       );
-    } on ArgumentError catch (error) {
+      if (name == null || !context.mounted) return;
+      await ref.read(identityRepositoryProvider).rename(name);
+      if (!context.mounted) return;
+      ref.invalidate(localIdentityProvider);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Nom mis à jour.')));
+    } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message?.toString() ?? 'Nom invalide.')),
+        SnackBar(
+          content: Text(
+            error is ArgumentError
+                ? error.message?.toString() ?? 'Nom invalide.'
+                : 'Impossible de modifier le nom. Réessaie.',
+          ),
+        ),
       );
     }
   }
@@ -98,7 +76,9 @@ class SettingsScreen extends ConsumerWidget {
                 icon: const Icon(Icons.copy_outlined),
                 onPressed: () async {
                   try {
-                    final key = await ref.read(identityRepositoryProvider).ownPublicKeyBase64();
+                    final key = await ref
+                        .read(identityRepositoryProvider)
+                        .ownPublicKeyBase64();
                     await Clipboard.setData(ClipboardData(text: key));
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -107,7 +87,9 @@ class SettingsScreen extends ConsumerWidget {
                   } catch (_) {
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Impossible de copier la clé publique.')),
+                      const SnackBar(
+                        content: Text('Impossible de copier la clé publique.'),
+                      ),
                     );
                   }
                 },
@@ -153,6 +135,59 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// La route peut encore animer le champ après la résolution de showDialog.
+/// Son contrôleur reste donc vivant jusqu'au démontage effectif du dialogue.
+class _DisplayNameDialog extends StatefulWidget {
+  const _DisplayNameDialog({required this.initialName});
+  final String initialName;
+
+  @override
+  State<_DisplayNameDialog> createState() => _DisplayNameDialogState();
+}
+
+class _DisplayNameDialogState extends State<_DisplayNameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Nom affiché'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: IdentityRepository.maxDisplayNameLength,
+        decoration: const InputDecoration(
+          labelText: 'Nom',
+          border: OutlineInputBorder(),
+        ),
+        onSubmitted: (value) => Navigator.of(context).pop(value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('Enregistrer'),
+        ),
+      ],
     );
   }
 }

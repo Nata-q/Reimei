@@ -41,7 +41,7 @@ void main() {
     (BleRadioState.scanning, 'Recherche en cours'),
     (BleRadioState.connected, '2 pair(s) connecté(s)'),
   ]) {
-    testWidgets('Paramètres : $label, permissions uniquement après tap', (
+    testWidgets('Paramètres : $label, action adaptée après tap', (
       tester,
     ) async {
       final methods = <String>[];
@@ -62,7 +62,12 @@ void main() {
             outboxWorkerProvider.overrideWithValue(worker),
             unknownMeshKeysProvider.overrideWith((ref) => 3),
             bleRadioStatusProvider.overrideWith(
-              (ref) => Stream.value(BleRadioStatus(state, peerCount: 2)),
+              (ref) => Stream.value(
+                BleRadioStatus(
+                  state,
+                  peerCount: state == BleRadioState.connected ? 2 : 0,
+                ),
+              ),
             ),
           ],
           child: const MaterialApp(home: Scaffold(body: MeshSettingsTile())),
@@ -83,8 +88,23 @@ void main() {
       expect(methods, isEmpty);
       await tester.tap(find.text('Activer le Bluetooth'));
       await tester.pumpAndSettle();
-      expect(methods, ['requestPermissions']);
-      expect(worker.flushes, 1);
+      if (state == BleRadioState.scanning) {
+        expect(
+          find.text(
+            'Recherche déjà lancée. Aucun autre téléphone trouvé pour l’instant.',
+          ),
+          findsOneWidget,
+        );
+        expect(methods, isEmpty);
+        expect(worker.flushes, 0);
+        await tester.tap(find.text('Activer le Bluetooth'));
+        await tester.pump();
+        expect(methods, isEmpty);
+        expect(worker.flushes, 0);
+      } else {
+        expect(methods, ['requestPermissions']);
+        expect(worker.flushes, 1);
+      }
       await tester.pumpWidget(const SizedBox.shrink());
       await ble.dispose();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
