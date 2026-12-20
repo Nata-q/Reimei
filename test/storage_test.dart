@@ -5,7 +5,9 @@ import 'package:reimei/core/models/resource_item.dart';
 import 'package:reimei/core/storage/checkins_repository.dart';
 import 'package:reimei/core/storage/database.dart';
 import 'package:reimei/core/storage/identity_repository.dart';
+import 'package:reimei/core/models/personal_stock.dart';
 import 'package:reimei/core/storage/messages_repository.dart';
+import 'package:reimei/core/storage/personal_stock_repository.dart';
 import 'package:reimei/core/storage/resources_repository.dart';
 
 void main() {
@@ -100,5 +102,32 @@ void main() {
     final latest = await checkins.getLatestFor(identity.id);
     expect(latest, isNotNull);
     expect(latest!.status, CheckinStatusKind.needHelp.index);
+  });
+
+  test('stock personnel et autonomie persistent', () async {
+    final stock = PersonalStockRepository(db);
+    var snapshot = await stock.load();
+    expect(snapshot.peopleCount, 1);
+    expect(snapshot.quantities['stock-water'], 0);
+
+    await stock.setQuantity('stock-water', 8);
+    await stock.setQuantity('stock-food', 5);
+    await stock.setPeopleCount(2);
+    snapshot = await stock.load();
+
+    expect(snapshot.peopleCount, 2);
+    expect(snapshot.quantities['stock-water'], 8);
+    expect(snapshot.quantities['stock-food'], 5);
+
+    final autonomy = estimateAutonomy(
+      people: snapshot.peopleCount,
+      quantities: snapshot.quantities,
+    );
+    // 8 L / (2 personnes * 2 L) = 2 jours ; 5 rations / 2 = 2,5 jours.
+    expect(autonomy.days, 2);
+    expect(autonomy.limitingName, 'Eau');
+
+    await stock.adjustQuantity('stock-water', -20);
+    expect((await stock.load()).quantities['stock-water'], 0);
   });
 }

@@ -6,6 +6,7 @@ import '../features/home/home_screen.dart';
 import '../features/messages/conversation_screen.dart';
 import '../features/messages/messages_screen.dart';
 import '../features/resources/resources_screen.dart';
+import '../features/stock/personal_stock_screen.dart';
 import '../features/settings/settings_screen.dart';
 import 'shell.dart';
 
@@ -27,6 +28,13 @@ final GoRouter appRouter = GoRouter(
               path: '/home',
               name: 'home',
               builder: (context, state) => const HomeScreen(),
+              routes: [
+                GoRoute(
+                  path: 'stock',
+                  name: 'stock',
+                  builder: (context, state) => const PersonalStockScreen(),
+                ),
+              ],
             ),
           ],
         ),

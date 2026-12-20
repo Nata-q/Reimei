@@ -8,6 +8,7 @@ import 'storage/checkins_repository.dart';
 import 'storage/database.dart';
 import 'storage/identity_repository.dart';
 import 'storage/messages_repository.dart';
+import 'storage/personal_stock_repository.dart';
 import 'storage/resources_repository.dart';
 
 /// Base SQLite Drift (une instance app-wide).
@@ -33,6 +34,14 @@ final resourcesRepositoryProvider = Provider<ResourcesRepository>((ref) {
 
 final resourcesProvider = FutureProvider<List<Resource>>((ref) {
   return ref.watch(resourcesRepositoryProvider).getAll();
+});
+
+final personalStockRepositoryProvider = Provider<PersonalStockRepository>((ref) {
+  return PersonalStockRepository(ref.watch(appDatabaseProvider));
+});
+
+final personalStockProvider = FutureProvider<PersonalStockSnapshot>((ref) {
+  return ref.watch(personalStockRepositoryProvider).load();
 });
 
 final resourceCategoriesProvider =
