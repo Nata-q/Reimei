@@ -114,7 +114,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
         actions: [
           IconButton(
             tooltip: 'Mon stock',
-            onPressed: () => context.go('/home/stock?from=resources'),
+            onPressed: () => context.go('/stock?from=resources'),
             icon: const Icon(Icons.kitchen_outlined),
           ),
           IconButton(

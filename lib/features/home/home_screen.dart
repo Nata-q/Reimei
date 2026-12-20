@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models/checkin_status.dart';
 import '../../core/providers.dart';
 import 'emergency_sheet.dart';
+import 'info_ticker.dart';
 
 /// Accueil : identité, état local et raccourcis de crise.
 class HomeScreen extends ConsumerWidget {
@@ -14,6 +15,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final identityAsync = ref.watch(localIdentityProvider);
     final checkinAsync = ref.watch(latestCheckinProvider);
+    final tickerMessages = ref.watch(tickerMessagesProvider);
     final theme = Theme.of(context);
     final displayName = identityAsync.maybeWhen(
       data: (identity) => identity.displayName,
@@ -79,6 +81,8 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
+                InfoTicker(messages: tickerMessages),
+                const SizedBox(height: 16),
                 checkinAsync.maybeWhen(
                   data: (checkin) {
                     if (checkin == null) {
@@ -121,7 +125,7 @@ class HomeScreen extends ConsumerWidget {
                   icon: Icons.kitchen_outlined,
                   title: 'Mon stock',
                   subtitle: 'Autonomie du foyer, en jours',
-                  onTap: () => context.go('/home/stock'),
+                  onTap: () => context.go('/stock'),
                 ),
                 const SizedBox(height: 10),
                 _ShortcutCard(
