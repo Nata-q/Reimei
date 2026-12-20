@@ -1607,6 +1607,610 @@ class MessagesCompanion extends UpdateCompanion<Message> {
   }
 }
 
+class $OutboxPacketsTable extends OutboxPackets
+    with TableInfo<$OutboxPacketsTable, OutboxPacket> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutboxPacketsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _messageIdMeta = const VerificationMeta(
+    'messageId',
+  );
+  @override
+  late final GeneratedColumn<String> messageId = GeneratedColumn<String>(
+    'message_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES messages (id)',
+    ),
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> payload = GeneratedColumn<Uint8List>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ttlHopsMeta = const VerificationMeta(
+    'ttlHops',
+  );
+  @override
+  late final GeneratedColumn<int> ttlHops = GeneratedColumn<int>(
+    'ttl_hops',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(5),
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<int> state = GeneratedColumn<int>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    messageId,
+    type,
+    payload,
+    ttlHops,
+    attempts,
+    state,
+    lastError,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outbox_packets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutboxPacket> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('message_id')) {
+      context.handle(
+        _messageIdMeta,
+        messageId.isAcceptableOrUnknown(data['message_id']!, _messageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_messageIdMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('ttl_hops')) {
+      context.handle(
+        _ttlHopsMeta,
+        ttlHops.isAcceptableOrUnknown(data['ttl_hops']!, _ttlHopsMeta),
+      );
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OutboxPacket map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxPacket(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      messageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message_id'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}payload'],
+      )!,
+      ttlHops: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ttl_hops'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}state'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $OutboxPacketsTable createAlias(String alias) {
+    return $OutboxPacketsTable(attachedDatabase, alias);
+  }
+}
+
+class OutboxPacket extends DataClass implements Insertable<OutboxPacket> {
+  final String id;
+  final String messageId;
+  final String type;
+  final Uint8List payload;
+  final int ttlHops;
+  final int attempts;
+
+  /// États propres à la file : 0 pending, 1 handedOff, 2 failed.
+  final int state;
+  final String? lastError;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const OutboxPacket({
+    required this.id,
+    required this.messageId,
+    required this.type,
+    required this.payload,
+    required this.ttlHops,
+    required this.attempts,
+    required this.state,
+    this.lastError,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['message_id'] = Variable<String>(messageId);
+    map['type'] = Variable<String>(type);
+    map['payload'] = Variable<Uint8List>(payload);
+    map['ttl_hops'] = Variable<int>(ttlHops);
+    map['attempts'] = Variable<int>(attempts);
+    map['state'] = Variable<int>(state);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  OutboxPacketsCompanion toCompanion(bool nullToAbsent) {
+    return OutboxPacketsCompanion(
+      id: Value(id),
+      messageId: Value(messageId),
+      type: Value(type),
+      payload: Value(payload),
+      ttlHops: Value(ttlHops),
+      attempts: Value(attempts),
+      state: Value(state),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory OutboxPacket.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxPacket(
+      id: serializer.fromJson<String>(json['id']),
+      messageId: serializer.fromJson<String>(json['messageId']),
+      type: serializer.fromJson<String>(json['type']),
+      payload: serializer.fromJson<Uint8List>(json['payload']),
+      ttlHops: serializer.fromJson<int>(json['ttlHops']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      state: serializer.fromJson<int>(json['state']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'messageId': serializer.toJson<String>(messageId),
+      'type': serializer.toJson<String>(type),
+      'payload': serializer.toJson<Uint8List>(payload),
+      'ttlHops': serializer.toJson<int>(ttlHops),
+      'attempts': serializer.toJson<int>(attempts),
+      'state': serializer.toJson<int>(state),
+      'lastError': serializer.toJson<String?>(lastError),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  OutboxPacket copyWith({
+    String? id,
+    String? messageId,
+    String? type,
+    Uint8List? payload,
+    int? ttlHops,
+    int? attempts,
+    int? state,
+    Value<String?> lastError = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => OutboxPacket(
+    id: id ?? this.id,
+    messageId: messageId ?? this.messageId,
+    type: type ?? this.type,
+    payload: payload ?? this.payload,
+    ttlHops: ttlHops ?? this.ttlHops,
+    attempts: attempts ?? this.attempts,
+    state: state ?? this.state,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  OutboxPacket copyWithCompanion(OutboxPacketsCompanion data) {
+    return OutboxPacket(
+      id: data.id.present ? data.id.value : this.id,
+      messageId: data.messageId.present ? data.messageId.value : this.messageId,
+      type: data.type.present ? data.type.value : this.type,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      ttlHops: data.ttlHops.present ? data.ttlHops.value : this.ttlHops,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      state: data.state.present ? data.state.value : this.state,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxPacket(')
+          ..write('id: $id, ')
+          ..write('messageId: $messageId, ')
+          ..write('type: $type, ')
+          ..write('payload: $payload, ')
+          ..write('ttlHops: $ttlHops, ')
+          ..write('attempts: $attempts, ')
+          ..write('state: $state, ')
+          ..write('lastError: $lastError, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    messageId,
+    type,
+    $driftBlobEquality.hash(payload),
+    ttlHops,
+    attempts,
+    state,
+    lastError,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxPacket &&
+          other.id == this.id &&
+          other.messageId == this.messageId &&
+          other.type == this.type &&
+          $driftBlobEquality.equals(other.payload, this.payload) &&
+          other.ttlHops == this.ttlHops &&
+          other.attempts == this.attempts &&
+          other.state == this.state &&
+          other.lastError == this.lastError &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class OutboxPacketsCompanion extends UpdateCompanion<OutboxPacket> {
+  final Value<String> id;
+  final Value<String> messageId;
+  final Value<String> type;
+  final Value<Uint8List> payload;
+  final Value<int> ttlHops;
+  final Value<int> attempts;
+  final Value<int> state;
+  final Value<String?> lastError;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const OutboxPacketsCompanion({
+    this.id = const Value.absent(),
+    this.messageId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.ttlHops = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.state = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OutboxPacketsCompanion.insert({
+    required String id,
+    required String messageId,
+    required String type,
+    required Uint8List payload,
+    this.ttlHops = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.state = const Value.absent(),
+    this.lastError = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       messageId = Value(messageId),
+       type = Value(type),
+       payload = Value(payload),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<OutboxPacket> custom({
+    Expression<String>? id,
+    Expression<String>? messageId,
+    Expression<String>? type,
+    Expression<Uint8List>? payload,
+    Expression<int>? ttlHops,
+    Expression<int>? attempts,
+    Expression<int>? state,
+    Expression<String>? lastError,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (messageId != null) 'message_id': messageId,
+      if (type != null) 'type': type,
+      if (payload != null) 'payload': payload,
+      if (ttlHops != null) 'ttl_hops': ttlHops,
+      if (attempts != null) 'attempts': attempts,
+      if (state != null) 'state': state,
+      if (lastError != null) 'last_error': lastError,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OutboxPacketsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? messageId,
+    Value<String>? type,
+    Value<Uint8List>? payload,
+    Value<int>? ttlHops,
+    Value<int>? attempts,
+    Value<int>? state,
+    Value<String?>? lastError,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return OutboxPacketsCompanion(
+      id: id ?? this.id,
+      messageId: messageId ?? this.messageId,
+      type: type ?? this.type,
+      payload: payload ?? this.payload,
+      ttlHops: ttlHops ?? this.ttlHops,
+      attempts: attempts ?? this.attempts,
+      state: state ?? this.state,
+      lastError: lastError ?? this.lastError,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (messageId.present) {
+      map['message_id'] = Variable<String>(messageId.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<Uint8List>(payload.value);
+    }
+    if (ttlHops.present) {
+      map['ttl_hops'] = Variable<int>(ttlHops.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<int>(state.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxPacketsCompanion(')
+          ..write('id: $id, ')
+          ..write('messageId: $messageId, ')
+          ..write('type: $type, ')
+          ..write('payload: $payload, ')
+          ..write('ttlHops: $ttlHops, ')
+          ..write('attempts: $attempts, ')
+          ..write('state: $state, ')
+          ..write('lastError: $lastError, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $StoredResourceCategoriesTable extends StoredResourceCategories
     with TableInfo<$StoredResourceCategoriesTable, StoredResourceCategory> {
   @override
@@ -3721,6 +4325,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $StoredContactsTable storedContacts = $StoredContactsTable(this);
   late final $ConversationsTable conversations = $ConversationsTable(this);
   late final $MessagesTable messages = $MessagesTable(this);
+  late final $OutboxPacketsTable outboxPackets = $OutboxPacketsTable(this);
   late final $StoredResourceCategoriesTable storedResourceCategories =
       $StoredResourceCategoriesTable(this);
   late final $ResourcesTable resources = $ResourcesTable(this);
@@ -3738,6 +4343,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     storedContacts,
     conversations,
     messages,
+    outboxPackets,
     storedResourceCategories,
     resources,
     personalStockItems,
@@ -4475,28 +5081,26 @@ typedef $$ConversationsTableProcessedTableManager =
       Conversation,
       PrefetchHooks Function({bool messagesRefs})
     >;
-typedef $$MessagesTableCreateCompanionBuilder =
-    MessagesCompanion Function({
-      required String id,
-      required String conversationId,
-      required String senderId,
-      required Uint8List ciphertext,
-      Value<int> deliveryState,
-      Value<int> priority,
-      required DateTime createdAt,
-      Value<int> rowid,
-    });
-typedef $$MessagesTableUpdateCompanionBuilder =
-    MessagesCompanion Function({
-      Value<String> id,
-      Value<String> conversationId,
-      Value<String> senderId,
-      Value<Uint8List> ciphertext,
-      Value<int> deliveryState,
-      Value<int> priority,
-      Value<DateTime> createdAt,
-      Value<int> rowid,
-    });
+typedef $$MessagesTableCreateCompanionBuilder = MessagesCompanion Function({
+  required String id,
+  required String conversationId,
+  required String senderId,
+  required Uint8List ciphertext,
+  Value<int> deliveryState,
+  Value<int> priority,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
+  Value<String> id,
+  Value<String> conversationId,
+  Value<String> senderId,
+  Value<Uint8List> ciphertext,
+  Value<int> deliveryState,
+  Value<int> priority,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
 
 final class $$MessagesTableReferences
     extends BaseReferences<_$AppDatabase, $MessagesTable, Message> {
@@ -4518,6 +5122,24 @@ final class $$MessagesTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$OutboxPacketsTable, List<OutboxPacket>>
+  _outboxPacketsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.outboxPackets,
+    aliasName: $_aliasNameGenerator(db.messages.id, db.outboxPackets.messageId),
+  );
+
+  $$OutboxPacketsTableProcessedTableManager get outboxPacketsRefs {
+    final manager = $$OutboxPacketsTableTableManager(
+      $_db,
+      $_db.outboxPackets,
+    ).filter((f) => f.messageId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_outboxPacketsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -4582,6 +5204,31 @@ class $$MessagesTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> outboxPacketsRefs(
+    Expression<bool> Function($$OutboxPacketsTableFilterComposer f) f,
+  ) {
+    final $$OutboxPacketsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outboxPackets,
+      getReferencedColumn: (t) => t.messageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutboxPacketsTableFilterComposer(
+            $db: $db,
+            $table: $db.outboxPackets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -4701,6 +5348,31 @@ class $$MessagesTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> outboxPacketsRefs<T extends Object>(
+    Expression<T> Function($$OutboxPacketsTableAnnotationComposer a) f,
+  ) {
+    final $$OutboxPacketsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outboxPackets,
+      getReferencedColumn: (t) => t.messageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutboxPacketsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outboxPackets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MessagesTableTableManager
@@ -4716,7 +5388,7 @@ class $$MessagesTableTableManager
           $$MessagesTableUpdateCompanionBuilder,
           (Message, $$MessagesTableReferences),
           Message,
-          PrefetchHooks Function({bool conversationId})
+          PrefetchHooks Function({bool conversationId, bool outboxPacketsRefs})
         > {
   $$MessagesTableTableManager(_$AppDatabase db, $MessagesTable table)
     : super(
@@ -4777,7 +5449,448 @@ class $$MessagesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({conversationId = false}) {
+          prefetchHooksCallback:
+              ({conversationId = false, outboxPacketsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (outboxPacketsRefs) db.outboxPackets,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (conversationId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.conversationId,
+                            referencedTable: $$MessagesTableReferences
+                                ._conversationIdTable(db),
+                            referencedColumn: $$MessagesTableReferences
+                                ._conversationIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (outboxPacketsRefs)
+                        await $_getPrefetchedData<
+                          Message,
+                          $MessagesTable,
+                          OutboxPacket
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MessagesTableReferences
+                              ._outboxPacketsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MessagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outboxPacketsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.messageId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$MessagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MessagesTable,
+      Message,
+      $$MessagesTableFilterComposer,
+      $$MessagesTableOrderingComposer,
+      $$MessagesTableAnnotationComposer,
+      $$MessagesTableCreateCompanionBuilder,
+      $$MessagesTableUpdateCompanionBuilder,
+      (Message, $$MessagesTableReferences),
+      Message,
+      PrefetchHooks Function({bool conversationId, bool outboxPacketsRefs})
+    >;
+typedef $$OutboxPacketsTableCreateCompanionBuilder =
+    OutboxPacketsCompanion Function({
+      required String id,
+      required String messageId,
+      required String type,
+      required Uint8List payload,
+      Value<int> ttlHops,
+      Value<int> attempts,
+      Value<int> state,
+      Value<String?> lastError,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$OutboxPacketsTableUpdateCompanionBuilder =
+    OutboxPacketsCompanion Function({
+      Value<String> id,
+      Value<String> messageId,
+      Value<String> type,
+      Value<Uint8List> payload,
+      Value<int> ttlHops,
+      Value<int> attempts,
+      Value<int> state,
+      Value<String?> lastError,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$OutboxPacketsTableReferences
+    extends BaseReferences<_$AppDatabase, $OutboxPacketsTable, OutboxPacket> {
+  $$OutboxPacketsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MessagesTable _messageIdTable(_$AppDatabase db) =>
+      db.messages.createAlias(
+        $_aliasNameGenerator(db.outboxPackets.messageId, db.messages.id),
+      );
+
+  $$MessagesTableProcessedTableManager get messageId {
+    final $_column = $_itemColumn<String>('message_id')!;
+
+    final manager = $$MessagesTableTableManager(
+      $_db,
+      $_db.messages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_messageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OutboxPacketsTableFilterComposer
+    extends Composer<_$AppDatabase, $OutboxPacketsTable> {
+  $$OutboxPacketsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ttlHops => $composableBuilder(
+    column: $table.ttlHops,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MessagesTableFilterComposer get messageId {
+    final $$MessagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.messageId,
+      referencedTable: $db.messages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessagesTableFilterComposer(
+            $db: $db,
+            $table: $db.messages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutboxPacketsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OutboxPacketsTable> {
+  $$OutboxPacketsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ttlHops => $composableBuilder(
+    column: $table.ttlHops,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MessagesTableOrderingComposer get messageId {
+    final $$MessagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.messageId,
+      referencedTable: $db.messages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.messages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutboxPacketsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OutboxPacketsTable> {
+  $$OutboxPacketsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<int> get ttlHops =>
+      $composableBuilder(column: $table.ttlHops, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<int> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$MessagesTableAnnotationComposer get messageId {
+    final $$MessagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.messageId,
+      referencedTable: $db.messages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.messages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutboxPacketsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OutboxPacketsTable,
+          OutboxPacket,
+          $$OutboxPacketsTableFilterComposer,
+          $$OutboxPacketsTableOrderingComposer,
+          $$OutboxPacketsTableAnnotationComposer,
+          $$OutboxPacketsTableCreateCompanionBuilder,
+          $$OutboxPacketsTableUpdateCompanionBuilder,
+          (OutboxPacket, $$OutboxPacketsTableReferences),
+          OutboxPacket,
+          PrefetchHooks Function({bool messageId})
+        > {
+  $$OutboxPacketsTableTableManager(_$AppDatabase db, $OutboxPacketsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutboxPacketsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutboxPacketsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutboxPacketsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> messageId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<Uint8List> payload = const Value.absent(),
+                Value<int> ttlHops = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<int> state = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OutboxPacketsCompanion(
+                id: id,
+                messageId: messageId,
+                type: type,
+                payload: payload,
+                ttlHops: ttlHops,
+                attempts: attempts,
+                state: state,
+                lastError: lastError,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String messageId,
+                required String type,
+                required Uint8List payload,
+                Value<int> ttlHops = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<int> state = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => OutboxPacketsCompanion.insert(
+                id: id,
+                messageId: messageId,
+                type: type,
+                payload: payload,
+                ttlHops: ttlHops,
+                attempts: attempts,
+                state: state,
+                lastError: lastError,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$OutboxPacketsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({messageId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -4797,18 +5910,16 @@ class $$MessagesTableTableManager
                       dynamic
                     >
                   >(state) {
-                    if (conversationId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.conversationId,
-                                referencedTable: $$MessagesTableReferences
-                                    ._conversationIdTable(db),
-                                referencedColumn: $$MessagesTableReferences
-                                    ._conversationIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                    if (messageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.messageId,
+                        referencedTable: $$OutboxPacketsTableReferences
+                            ._messageIdTable(db),
+                        referencedColumn: $$OutboxPacketsTableReferences
+                            ._messageIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -4822,19 +5933,19 @@ class $$MessagesTableTableManager
       );
 }
 
-typedef $$MessagesTableProcessedTableManager =
+typedef $$OutboxPacketsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $MessagesTable,
-      Message,
-      $$MessagesTableFilterComposer,
-      $$MessagesTableOrderingComposer,
-      $$MessagesTableAnnotationComposer,
-      $$MessagesTableCreateCompanionBuilder,
-      $$MessagesTableUpdateCompanionBuilder,
-      (Message, $$MessagesTableReferences),
-      Message,
-      PrefetchHooks Function({bool conversationId})
+      $OutboxPacketsTable,
+      OutboxPacket,
+      $$OutboxPacketsTableFilterComposer,
+      $$OutboxPacketsTableOrderingComposer,
+      $$OutboxPacketsTableAnnotationComposer,
+      $$OutboxPacketsTableCreateCompanionBuilder,
+      $$OutboxPacketsTableUpdateCompanionBuilder,
+      (OutboxPacket, $$OutboxPacketsTableReferences),
+      OutboxPacket,
+      PrefetchHooks Function({bool messageId})
     >;
 typedef $$StoredResourceCategoriesTableCreateCompanionBuilder =
     StoredResourceCategoriesCompanion Function({
@@ -5074,36 +6185,34 @@ typedef $$StoredResourceCategoriesTableProcessedTableManager =
       StoredResourceCategory,
       PrefetchHooks Function()
     >;
-typedef $$ResourcesTableCreateCompanionBuilder =
-    ResourcesCompanion Function({
-      required String id,
-      required int kind,
-      required int category,
-      Value<String> categoryId,
-      required String title,
-      Value<String?> notes,
-      Value<String?> approxLocationLabel,
-      Value<int> quantity,
-      Value<int> status,
-      required DateTime createdAt,
-      Value<DateTime?> updatedAt,
-      Value<int> rowid,
-    });
-typedef $$ResourcesTableUpdateCompanionBuilder =
-    ResourcesCompanion Function({
-      Value<String> id,
-      Value<int> kind,
-      Value<int> category,
-      Value<String> categoryId,
-      Value<String> title,
-      Value<String?> notes,
-      Value<String?> approxLocationLabel,
-      Value<int> quantity,
-      Value<int> status,
-      Value<DateTime> createdAt,
-      Value<DateTime?> updatedAt,
-      Value<int> rowid,
-    });
+typedef $$ResourcesTableCreateCompanionBuilder = ResourcesCompanion Function({
+  required String id,
+  required int kind,
+  required int category,
+  Value<String> categoryId,
+  required String title,
+  Value<String?> notes,
+  Value<String?> approxLocationLabel,
+  Value<int> quantity,
+  Value<int> status,
+  required DateTime createdAt,
+  Value<DateTime?> updatedAt,
+  Value<int> rowid,
+});
+typedef $$ResourcesTableUpdateCompanionBuilder = ResourcesCompanion Function({
+  Value<String> id,
+  Value<int> kind,
+  Value<int> category,
+  Value<String> categoryId,
+  Value<String> title,
+  Value<String?> notes,
+  Value<String?> approxLocationLabel,
+  Value<int> quantity,
+  Value<int> status,
+  Value<DateTime> createdAt,
+  Value<DateTime?> updatedAt,
+  Value<int> rowid,
+});
 
 class $$ResourcesTableFilterComposer
     extends Composer<_$AppDatabase, $ResourcesTable> {
@@ -5755,26 +6864,24 @@ typedef $$HouseholdSettingsTableProcessedTableManager =
       HouseholdSetting,
       PrefetchHooks Function()
     >;
-typedef $$CheckinsTableCreateCompanionBuilder =
-    CheckinsCompanion Function({
-      required String id,
-      required String identityId,
-      required int status,
-      Value<String?> approxLocationLabel,
-      Value<String?> note,
-      required DateTime updatedAt,
-      Value<int> rowid,
-    });
-typedef $$CheckinsTableUpdateCompanionBuilder =
-    CheckinsCompanion Function({
-      Value<String> id,
-      Value<String> identityId,
-      Value<int> status,
-      Value<String?> approxLocationLabel,
-      Value<String?> note,
-      Value<DateTime> updatedAt,
-      Value<int> rowid,
-    });
+typedef $$CheckinsTableCreateCompanionBuilder = CheckinsCompanion Function({
+  required String id,
+  required String identityId,
+  required int status,
+  Value<String?> approxLocationLabel,
+  Value<String?> note,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$CheckinsTableUpdateCompanionBuilder = CheckinsCompanion Function({
+  Value<String> id,
+  Value<String> identityId,
+  Value<int> status,
+  Value<String?> approxLocationLabel,
+  Value<String?> note,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
 
 class $$CheckinsTableFilterComposer
     extends Composer<_$AppDatabase, $CheckinsTable> {
@@ -5984,6 +7091,8 @@ class $AppDatabaseManager {
       $$ConversationsTableTableManager(_db, _db.conversations);
   $$MessagesTableTableManager get messages =>
       $$MessagesTableTableManager(_db, _db.messages);
+  $$OutboxPacketsTableTableManager get outboxPackets =>
+      $$OutboxPacketsTableTableManager(_db, _db.outboxPackets);
   $$StoredResourceCategoriesTableTableManager get storedResourceCategories =>
       $$StoredResourceCategoriesTableTableManager(
         _db,

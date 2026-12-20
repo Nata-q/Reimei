@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/models/message.dart';
 import '../../core/providers.dart';
 import '../../core/storage/messages_repository.dart';
 
@@ -48,7 +49,7 @@ class ConversationScreen extends ConsumerWidget {
                     ? 'Contact introuvable. Envoi indisponible.'
                     : !view.contact!.isVerified
                     ? unverifiedKeyWarning
-                    : 'Messages chiffrés · enregistrés localement, non propagés.',
+                    : 'Messages chiffrés · transport local stub uniquement.',
               ),
             ),
           Expanded(
@@ -147,8 +148,31 @@ class ConversationScreen extends ConsumerWidget {
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
-                            if (!readable.isLegacy)
-                              const Text('En attente · non propagé'),
+                            if (!readable.isLegacy) ...[
+                              Text(_deliveryLabel(message.deliveryState)),
+                              if (message.deliveryState ==
+                                  MessageDeliveryState.failed.index)
+                                TextButton(
+                                  onPressed: () async {
+                                    try {
+                                      await ref
+                                          .read(outboxWorkerProvider)
+                                          .retry(message.id);
+                                    } catch (_) {
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Reprise impossible. Réessaie plus tard.',
+                                              ),
+                                            ),
+                                          );
+                                    }
+                                  },
+                                  child: const Text('Réessayer'),
+                                ),
+                            ],
                           ],
                         ),
                       ),
@@ -245,4 +269,15 @@ String _formatTime(DateTime dt) {
   final hh = local.hour.toString().padLeft(2, '0');
   final mm = local.minute.toString().padLeft(2, '0');
   return '$hh:$mm';
+}
+
+String _deliveryLabel(int state) {
+  if (state == MessageDeliveryState.pending.index) {
+    return 'En attente d’envoi';
+  }
+  if (state == MessageDeliveryState.queued.index) {
+    return 'Remis au réseau local';
+  }
+  if (state == MessageDeliveryState.failed.index) return 'Échec d’envoi';
+  return 'Statut indisponible';
 }

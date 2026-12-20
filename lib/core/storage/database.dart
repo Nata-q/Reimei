@@ -14,8 +14,7 @@ part 'database.g.dart';
 /// - les colonnes sensibles (messages) stockent du ciphertext ;
 /// - l'identité locale est une ligne unique (bootstrap au 1er lancement).
 ///
-/// Extension sync : ajouter une table outbox / vector clock si besoin
-/// de réconciliation entre appareils du même cercle.
+/// L'outbox conserve les paquets chiffrés jusqu'à leur remise au transport.
 
 /// Table Drift pour l'identité locale (nom distinct du modèle domaine
 /// [LocalIdentity] dans `core/models/identity.dart`).
@@ -54,6 +53,24 @@ class Messages extends Table {
   /// 0 = normal, 1 = urgence
   IntColumn get priority => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Copie du blob chiffré existant ; aucun rechiffrement lors des reprises.
+class OutboxPackets extends Table {
+  TextColumn get id => text()();
+  TextColumn get messageId => text().references(Messages, #id)();
+  TextColumn get type => text()();
+  BlobColumn get payload => blob()();
+  IntColumn get ttlHops => integer().withDefault(const Constant(5))();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  /// États propres à la file : 0 pending, 1 handedOff, 2 failed.
+  IntColumn get state => integer().withDefault(const Constant(0))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -149,6 +166,7 @@ class StoredContacts extends Table {
     StoredContacts,
     Conversations,
     Messages,
+    OutboxPackets,
     StoredResourceCategories,
     Resources,
     PersonalStockItems,
@@ -160,7 +178,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -197,6 +215,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 8) {
             await migrator.addColumn(conversations, conversations.contactId);
+          }
+          if (from < 9) {
+            await migrator.createTable(outboxPackets);
           }
         },
         beforeOpen: (details) async {

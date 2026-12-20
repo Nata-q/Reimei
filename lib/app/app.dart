@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/providers.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -10,6 +11,7 @@ class ReimeiApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(outboxStartupProvider);
     // Locale forcée FR pour le MVP (pas d'i18n multi-langue pour l'instant).
     return MaterialApp.router(
       title: 'Reimei',
