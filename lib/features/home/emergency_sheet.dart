@@ -121,7 +121,7 @@ class _EmergencySheetState extends ConsumerState<EmergencySheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Choisis une conversation liée à un contact ou un contact enregistré. L’alerte sera chiffrée et mise en file. Transport local stub uniquement, sans Bluetooth.',
+              'Choisis une conversation liée à un contact ou un contact enregistré. L’alerte sera chiffrée et mise en file. La remise au transport local ne garantit pas sa réception par le contact.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: const Color(0xFFC5CAD3),
                 height: 1.4,

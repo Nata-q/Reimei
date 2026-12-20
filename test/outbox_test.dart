@@ -18,9 +18,11 @@ import 'package:reimei/core/storage/private_key_store.dart';
 
 class FakeMeshTransport implements MeshTransport {
   final _incoming = StreamController<MeshPacket>.broadcast();
+  final peerEvents = StreamController<List<String>>.broadcast();
   final packets = <MeshPacket>[];
   bool rejectStart = false;
   bool rejectSend = false;
+  bool noPeer = false;
   bool started = false;
   int incomingReads = 0;
   Completer<void>? sendGate;
@@ -41,6 +43,7 @@ class FakeMeshTransport implements MeshTransport {
     packets.add(packet);
     if (!sendEntered.isCompleted) sendEntered.complete();
     await sendGate?.future;
+    if (noPeer) throw const MeshNoPeer();
     if (rejectSend) throw StateError('ERREUR SENSIBLE À NE PAS STOCKER');
     emit(packet); // Même comportement d'écho que le stub.
   }
@@ -54,9 +57,12 @@ class FakeMeshTransport implements MeshTransport {
   }
 
   @override
-  Stream<List<String>> get peers => const Stream.empty();
+  Stream<List<String>> get peers => peerEvents.stream;
 
-  Future<void> dispose() => _incoming.close();
+  Future<void> dispose() async {
+    await _incoming.close();
+    await peerEvents.close();
+  }
 }
 
 void main() {
@@ -92,6 +98,58 @@ void main() {
       (await db.select(db.outboxPackets).get()).single;
   Future<Message> message() async =>
       (await messages.getMessages(conversationId)).single;
+
+  test('MeshNoPeer conserve pending, compteur et lastError intacts', () async {
+    await messages.sendMessage(conversationId, plaintext);
+    mesh.noPeer = true;
+    for (var i = 0; i < 6; i++) {
+      await worker.flush();
+    }
+    final row = await packet();
+    expect(row.state, OutboxState.pending.index);
+    expect(row.attempts, 0);
+    expect(row.lastError, null);
+    expect((await message()).deliveryState, MessageDeliveryState.pending.index);
+    mesh.noPeer = false;
+    await worker.flush();
+    expect((await packet()).state, OutboxState.handedOff.index);
+    expect((await packet()).attempts, 1);
+  });
+
+  test(
+    'nouveau pair : réveille pending sans boucle quand aucun pair',
+    () async {
+      await messages.sendMessage(conversationId, plaintext);
+      mesh.noPeer = true;
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          meshTransportProvider.overrideWithValue(mesh),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(outboxStartupProvider);
+      await pumpEventQueue();
+      final sends = mesh.packets.length;
+      await pumpEventQueue();
+      expect(mesh.packets, hasLength(sends));
+      expect((await packet()).attempts, 0);
+      expect((await packet()).lastError, null);
+      mesh.noPeer = false;
+      mesh.peerEvents.add(['pair']);
+      await db
+          .select(db.outboxPackets)
+          .watch()
+          .firstWhere(
+            (rows) => rows.single.state == OutboxState.handedOff.index,
+          )
+          .timeout(const Duration(seconds: 5));
+      mesh.peerEvents.add(['pair']); // Événement répété : pas de nouvel essai.
+      await pumpEventQueue();
+      expect(mesh.packets, hasLength(sends + 1));
+      expect((await packet()).attempts, 1);
+    },
+  );
 
   test(
     'envoi : copie exacte du ciphertext, défauts et aucune colonne claire',
@@ -422,6 +480,7 @@ void main() {
         await repo.sendMessage(conversation, plaintext);
         stored = (await repo.getMessages(conversation)).single;
         await old.customStatement('DROP TABLE outbox_packets');
+        await old.customStatement('ALTER TABLE messages DROP COLUMN read_at');
         await old.customStatement('PRAGMA user_version = 8');
       } finally {
         await old.close();

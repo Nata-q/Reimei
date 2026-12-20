@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/mesh/ble_mesh_transport.dart';
 import '../../core/models/checkin_status.dart';
 import '../../core/providers.dart';
 import 'emergency_sheet.dart';
@@ -16,6 +17,7 @@ class HomeScreen extends ConsumerWidget {
     final identityAsync = ref.watch(localIdentityProvider);
     final checkinAsync = ref.watch(latestCheckinProvider);
     final tickerMessages = ref.watch(tickerMessagesProvider);
+    final unread = ref.watch(unreadMessagesCountProvider).asData?.value ?? 0;
     final theme = Theme.of(context);
     final displayName = identityAsync.maybeWhen(
       data: (identity) => identity.displayName,
@@ -34,9 +36,7 @@ class HomeScreen extends ConsumerWidget {
               children: [
                 const _BrandLockup(),
                 const SizedBox(height: 16),
-                _EmergencyButton(
-                  onPressed: () => showEmergencySheet(context),
-                ),
+                _EmergencyButton(onPressed: () => showEmergencySheet(context)),
                 const SizedBox(height: 24),
                 Text(
                   'Bonjour',
@@ -73,15 +73,21 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Wrap(
+                Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _StatusPill(
+                    const _StatusPill(
                       icon: Icons.cloud_off_outlined,
                       label: 'Mode offline-first',
                     ),
-                    _StatusPill(icon: Icons.bluetooth, label: 'Mesh · stub'),
+                    _StatusPill(
+                      icon: Icons.bluetooth,
+                      label:
+                          ref.watch(meshTransportProvider) is BleMeshTransport
+                          ? 'Bluetooth · un saut'
+                          : 'Mesh · stub',
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -114,7 +120,9 @@ class HomeScreen extends ConsumerWidget {
                 _ShortcutCard(
                   icon: Icons.chat_bubble_outline,
                   title: 'Messages',
-                  subtitle: 'Conversations locales, même hors réseau',
+                  subtitle: unread > 0
+                      ? '$unread non ${unread == 1 ? 'lu' : 'lus'}'
+                      : 'Conversations locales, même hors réseau',
                   onTap: () => context.go('/messages'),
                 ),
                 const SizedBox(height: 10),

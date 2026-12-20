@@ -13,23 +13,24 @@ import 'package:reimei/core/storage/messages_repository.dart';
 import 'package:reimei/features/messages/conversation_screen.dart';
 
 void main() {
-  for (final (legacy, delivery) in [
-    (true, MessageDeliveryState.pending),
-    (false, MessageDeliveryState.pending),
-    (false, MessageDeliveryState.queued),
-    (false, MessageDeliveryState.failed),
+  for (final (legacy, delivery, isLocal) in [
+    (true, MessageDeliveryState.pending, true),
+    (false, MessageDeliveryState.pending, true),
+    (false, MessageDeliveryState.queued, true),
+    (false, MessageDeliveryState.failed, true),
+    (false, MessageDeliveryState.queued, false),
   ]) {
     testWidgets(
       legacy
           ? 'ancien message marqué et fil en lecture seule'
-          : 'texte en mémoire, avertissement et statut ${delivery.name}',
+          : 'texte en mémoire, ${delivery.name}, local=$isLocal',
       (tester) async {
         final worker = _RetryWorker();
         final now = DateTime.now();
         final message = Message(
           id: 'm',
           conversationId: 'c',
-          senderId: 'local-id',
+          senderId: isLocal ? 'local-id' : 'alice',
           ciphertext: Uint8List.fromList(
             utf8.encode('OCTETS À NE PAS AFFICHER'),
           ),
@@ -88,8 +89,8 @@ void main() {
             MessageDeliveryState.failed => 'Échec d’envoi',
             MessageDeliveryState.delivered => throw StateError('hors scénario'),
           };
-          expect(find.text(label), findsOneWidget);
-          if (delivery == MessageDeliveryState.failed) {
+          expect(find.text(label), isLocal ? findsOneWidget : findsNothing);
+          if (isLocal && delivery == MessageDeliveryState.failed) {
             await tester.tap(find.text('Réessayer'));
             await tester.pumpAndSettle();
             expect(worker.retried, 'm');

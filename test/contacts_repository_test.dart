@@ -121,6 +121,7 @@ void main() {
       await old.customStatement('DROP TABLE stored_contacts');
       await old.customStatement('ALTER TABLE conversations DROP COLUMN contact_id');
       await old.customStatement('DROP TABLE outbox_packets');
+      await old.customStatement('ALTER TABLE messages DROP COLUMN read_at');
       await old.customStatement('PRAGMA user_version = 6');
       await old.close();
       final migrated = AppDatabase(NativeDatabase(file));

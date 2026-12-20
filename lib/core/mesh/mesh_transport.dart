@@ -1,5 +1,17 @@
 import 'dart:async';
 
+class MeshNoPeer implements Exception {
+  const MeshNoPeer();
+  @override
+  String toString() => 'Aucun pair Bluetooth connecté.';
+}
+
+class MeshPermissionDenied implements Exception {
+  const MeshPermissionDenied();
+  @override
+  String toString() => 'Permission Bluetooth refusée.';
+}
+
 /// Paquet générique échangé sur le mesh (indépendant du média).
 class MeshPacket {
   const MeshPacket({
@@ -8,6 +20,7 @@ class MeshPacket {
     required this.payload,
     required this.createdAt,
     this.ttlHops = 5,
+    this.senderPublicKey,
   });
 
   final String id;
@@ -22,6 +35,9 @@ class MeshPacket {
 
   /// Nombre de sauts restants (anti-boucle simple pour le stub).
   final int ttlHops;
+
+  /// Uniquement à la réception BLE, jamais stockée dans l'outbox.
+  final List<int>? senderPublicKey;
 }
 
 /// Abstraction transport mesh (Bluetooth LE, Wi‑Fi Direct, etc.).

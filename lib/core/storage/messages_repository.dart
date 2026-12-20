@@ -209,6 +209,7 @@ class MessagesRepository {
               deliveryState: Value(MessageDeliveryState.pending.index),
               priority: Value(priority),
               createdAt: now,
+              readAt: Value(now),
             ),
           );
 
