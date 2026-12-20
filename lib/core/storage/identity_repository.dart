@@ -115,6 +115,15 @@ class IdentityRepository {
     return X25519().newKeyPairFromSeed(seed);
   }
 
+  /// Lecture seule : aucune création ni modification de l'identité.
+  Future<String> ownPublicKeyBase64() async {
+    final rows = await _db.select(_db.storedIdentities).get();
+    if (rows.length != 1 || rows.single.publicKey.isEmpty) {
+      throw StateError('Clé publique locale indisponible. Prépare ton identité.');
+    }
+    return rows.single.publicKey;
+  }
+
   LocalIdentity _map(StoredIdentity row) {
     return LocalIdentity(
       id: row.id,

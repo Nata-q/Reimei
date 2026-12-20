@@ -87,6 +87,21 @@ void main() {
     await pumpUi(tester);
 
     expect(find.text('0 surplus · 0 besoins'), findsOneWidget);
+    await tester.tap(find.text('Réglages'));
+    await pumpUi(tester);
+    expect(find.byTooltip('Copier ma clé publique'), findsOneWidget);
+    await tester.tap(find.text('Contacts de confiance'));
+    await pumpUi(tester);
+    expect(find.text('Ces contacts restent sur cet appareil, rien n’est envoyé.'), findsOneWidget);
+    await tester.tap(find.text('Ajouter un contact'));
+    await pumpUi(tester);
+    expect(find.text('Clé publique base64'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await pumpUi(tester);
+    await tester.tap(find.text('Accueil'));
+    await pumpUi(tester);
+    await tester.tap(find.text('Ressources').last);
+    await pumpUi(tester);
     expect(find.text('Besoins'), findsWidgets);
     expect(find.text('Aucun surplus'), findsOneWidget);
     expect(find.byTooltip('Nouvelle catégorie'), findsOneWidget);

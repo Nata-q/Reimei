@@ -6,6 +6,7 @@ import 'mesh/stub_mesh_transport.dart';
 import 'models/identity.dart';
 import 'models/ticker_message.dart';
 import 'storage/checkins_repository.dart';
+import 'storage/contacts_repository.dart';
 import 'storage/database.dart';
 import 'storage/identity_repository.dart';
 import 'storage/messages_repository.dart';
@@ -66,6 +67,19 @@ final identityRepositoryProvider = Provider<IdentityRepository>((ref) {
     ref.watch(privateKeyStoreProvider),
     crypto: ref.watch(cryptoServiceProvider),
   );
+});
+
+/// Contacts enregistrés uniquement sur cet appareil.
+final contactsRepositoryProvider = Provider<ContactsRepository>((ref) {
+  return ContactsRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(identityRepositoryProvider),
+    crypto: ref.watch(cryptoServiceProvider),
+  );
+});
+
+final contactsProvider = FutureProvider<List<StoredContact>>((ref) {
+  return ref.watch(contactsRepositoryProvider).getAll();
 });
 
 /// Identité locale persistée (créée au premier lancement).

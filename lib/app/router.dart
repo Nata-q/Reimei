@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/checkin/checkin_screen.dart';
+import '../features/contacts/contacts_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/messages/conversation_screen.dart';
 import '../features/messages/messages_screen.dart';
@@ -97,6 +98,20 @@ final GoRouter appRouter = GoRouter(
               path: '/settings',
               name: 'settings',
               builder: (context, state) => const SettingsScreen(),
+              routes: [
+                GoRoute(
+                  path: 'contacts',
+                  builder: (context, state) => const ContactsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ':id',
+                      builder: (context, state) => ContactsScreen(
+                        contactId: state.pathParameters['id'],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),

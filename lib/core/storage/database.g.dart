@@ -383,6 +383,441 @@ class StoredIdentitiesCompanion extends UpdateCompanion<StoredIdentity> {
   }
 }
 
+class $StoredContactsTable extends StoredContacts
+    with TableInfo<$StoredContactsTable, StoredContact> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StoredContactsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _publicKeyMeta = const VerificationMeta(
+    'publicKey',
+  );
+  @override
+  late final GeneratedColumn<String> publicKey = GeneratedColumn<String>(
+    'public_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _publicKeyFingerprintMeta =
+      const VerificationMeta('publicKeyFingerprint');
+  @override
+  late final GeneratedColumn<String> publicKeyFingerprint =
+      GeneratedColumn<String>(
+        'public_key_fingerprint',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _isVerifiedMeta = const VerificationMeta(
+    'isVerified',
+  );
+  @override
+  late final GeneratedColumn<bool> isVerified = GeneratedColumn<bool>(
+    'is_verified',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_verified" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    displayName,
+    publicKey,
+    publicKeyFingerprint,
+    isVerified,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stored_contacts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredContact> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('public_key')) {
+      context.handle(
+        _publicKeyMeta,
+        publicKey.isAcceptableOrUnknown(data['public_key']!, _publicKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_publicKeyMeta);
+    }
+    if (data.containsKey('public_key_fingerprint')) {
+      context.handle(
+        _publicKeyFingerprintMeta,
+        publicKeyFingerprint.isAcceptableOrUnknown(
+          data['public_key_fingerprint']!,
+          _publicKeyFingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_publicKeyFingerprintMeta);
+    }
+    if (data.containsKey('is_verified')) {
+      context.handle(
+        _isVerifiedMeta,
+        isVerified.isAcceptableOrUnknown(data['is_verified']!, _isVerifiedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StoredContact map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredContact(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      publicKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_key'],
+      )!,
+      publicKeyFingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_key_fingerprint'],
+      )!,
+      isVerified: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_verified'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StoredContactsTable createAlias(String alias) {
+    return $StoredContactsTable(attachedDatabase, alias);
+  }
+}
+
+class StoredContact extends DataClass implements Insertable<StoredContact> {
+  final String id;
+  final String displayName;
+  final String publicKey;
+  final String publicKeyFingerprint;
+  final bool isVerified;
+  final DateTime createdAt;
+  const StoredContact({
+    required this.id,
+    required this.displayName,
+    required this.publicKey,
+    required this.publicKeyFingerprint,
+    required this.isVerified,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['display_name'] = Variable<String>(displayName);
+    map['public_key'] = Variable<String>(publicKey);
+    map['public_key_fingerprint'] = Variable<String>(publicKeyFingerprint);
+    map['is_verified'] = Variable<bool>(isVerified);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  StoredContactsCompanion toCompanion(bool nullToAbsent) {
+    return StoredContactsCompanion(
+      id: Value(id),
+      displayName: Value(displayName),
+      publicKey: Value(publicKey),
+      publicKeyFingerprint: Value(publicKeyFingerprint),
+      isVerified: Value(isVerified),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory StoredContact.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredContact(
+      id: serializer.fromJson<String>(json['id']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      publicKey: serializer.fromJson<String>(json['publicKey']),
+      publicKeyFingerprint: serializer.fromJson<String>(
+        json['publicKeyFingerprint'],
+      ),
+      isVerified: serializer.fromJson<bool>(json['isVerified']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'displayName': serializer.toJson<String>(displayName),
+      'publicKey': serializer.toJson<String>(publicKey),
+      'publicKeyFingerprint': serializer.toJson<String>(publicKeyFingerprint),
+      'isVerified': serializer.toJson<bool>(isVerified),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  StoredContact copyWith({
+    String? id,
+    String? displayName,
+    String? publicKey,
+    String? publicKeyFingerprint,
+    bool? isVerified,
+    DateTime? createdAt,
+  }) => StoredContact(
+    id: id ?? this.id,
+    displayName: displayName ?? this.displayName,
+    publicKey: publicKey ?? this.publicKey,
+    publicKeyFingerprint: publicKeyFingerprint ?? this.publicKeyFingerprint,
+    isVerified: isVerified ?? this.isVerified,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  StoredContact copyWithCompanion(StoredContactsCompanion data) {
+    return StoredContact(
+      id: data.id.present ? data.id.value : this.id,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      publicKey: data.publicKey.present ? data.publicKey.value : this.publicKey,
+      publicKeyFingerprint: data.publicKeyFingerprint.present
+          ? data.publicKeyFingerprint.value
+          : this.publicKeyFingerprint,
+      isVerified: data.isVerified.present
+          ? data.isVerified.value
+          : this.isVerified,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredContact(')
+          ..write('id: $id, ')
+          ..write('displayName: $displayName, ')
+          ..write('publicKey: $publicKey, ')
+          ..write('publicKeyFingerprint: $publicKeyFingerprint, ')
+          ..write('isVerified: $isVerified, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    displayName,
+    publicKey,
+    publicKeyFingerprint,
+    isVerified,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredContact &&
+          other.id == this.id &&
+          other.displayName == this.displayName &&
+          other.publicKey == this.publicKey &&
+          other.publicKeyFingerprint == this.publicKeyFingerprint &&
+          other.isVerified == this.isVerified &&
+          other.createdAt == this.createdAt);
+}
+
+class StoredContactsCompanion extends UpdateCompanion<StoredContact> {
+  final Value<String> id;
+  final Value<String> displayName;
+  final Value<String> publicKey;
+  final Value<String> publicKeyFingerprint;
+  final Value<bool> isVerified;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const StoredContactsCompanion({
+    this.id = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.publicKey = const Value.absent(),
+    this.publicKeyFingerprint = const Value.absent(),
+    this.isVerified = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StoredContactsCompanion.insert({
+    required String id,
+    required String displayName,
+    required String publicKey,
+    required String publicKeyFingerprint,
+    this.isVerified = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       displayName = Value(displayName),
+       publicKey = Value(publicKey),
+       publicKeyFingerprint = Value(publicKeyFingerprint),
+       createdAt = Value(createdAt);
+  static Insertable<StoredContact> custom({
+    Expression<String>? id,
+    Expression<String>? displayName,
+    Expression<String>? publicKey,
+    Expression<String>? publicKeyFingerprint,
+    Expression<bool>? isVerified,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (displayName != null) 'display_name': displayName,
+      if (publicKey != null) 'public_key': publicKey,
+      if (publicKeyFingerprint != null)
+        'public_key_fingerprint': publicKeyFingerprint,
+      if (isVerified != null) 'is_verified': isVerified,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StoredContactsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? displayName,
+    Value<String>? publicKey,
+    Value<String>? publicKeyFingerprint,
+    Value<bool>? isVerified,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return StoredContactsCompanion(
+      id: id ?? this.id,
+      displayName: displayName ?? this.displayName,
+      publicKey: publicKey ?? this.publicKey,
+      publicKeyFingerprint: publicKeyFingerprint ?? this.publicKeyFingerprint,
+      isVerified: isVerified ?? this.isVerified,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (publicKey.present) {
+      map['public_key'] = Variable<String>(publicKey.value);
+    }
+    if (publicKeyFingerprint.present) {
+      map['public_key_fingerprint'] = Variable<String>(
+        publicKeyFingerprint.value,
+      );
+    }
+    if (isVerified.present) {
+      map['is_verified'] = Variable<bool>(isVerified.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredContactsCompanion(')
+          ..write('id: $id, ')
+          ..write('displayName: $displayName, ')
+          ..write('publicKey: $publicKey, ')
+          ..write('publicKeyFingerprint: $publicKeyFingerprint, ')
+          ..write('isVerified: $isVerified, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ConversationsTable extends Conversations
     with TableInfo<$ConversationsTable, Conversation> {
   @override
@@ -3231,6 +3666,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $StoredIdentitiesTable storedIdentities = $StoredIdentitiesTable(
     this,
   );
+  late final $StoredContactsTable storedContacts = $StoredContactsTable(this);
   late final $ConversationsTable conversations = $ConversationsTable(this);
   late final $MessagesTable messages = $MessagesTable(this);
   late final $StoredResourceCategoriesTable storedResourceCategories =
@@ -3247,6 +3683,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     storedIdentities,
+    storedContacts,
     conversations,
     messages,
     storedResourceCategories,
@@ -3465,6 +3902,233 @@ typedef $$StoredIdentitiesTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $StoredIdentitiesTable, StoredIdentity>,
       ),
       StoredIdentity,
+      PrefetchHooks Function()
+    >;
+typedef $$StoredContactsTableCreateCompanionBuilder =
+    StoredContactsCompanion Function({
+      required String id,
+      required String displayName,
+      required String publicKey,
+      required String publicKeyFingerprint,
+      Value<bool> isVerified,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$StoredContactsTableUpdateCompanionBuilder =
+    StoredContactsCompanion Function({
+      Value<String> id,
+      Value<String> displayName,
+      Value<String> publicKey,
+      Value<String> publicKeyFingerprint,
+      Value<bool> isVerified,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$StoredContactsTableFilterComposer
+    extends Composer<_$AppDatabase, $StoredContactsTable> {
+  $$StoredContactsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publicKeyFingerprint => $composableBuilder(
+    column: $table.publicKeyFingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isVerified => $composableBuilder(
+    column: $table.isVerified,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StoredContactsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StoredContactsTable> {
+  $$StoredContactsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get publicKeyFingerprint => $composableBuilder(
+    column: $table.publicKeyFingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isVerified => $composableBuilder(
+    column: $table.isVerified,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StoredContactsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StoredContactsTable> {
+  $$StoredContactsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get publicKey =>
+      $composableBuilder(column: $table.publicKey, builder: (column) => column);
+
+  GeneratedColumn<String> get publicKeyFingerprint => $composableBuilder(
+    column: $table.publicKeyFingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isVerified => $composableBuilder(
+    column: $table.isVerified,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$StoredContactsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StoredContactsTable,
+          StoredContact,
+          $$StoredContactsTableFilterComposer,
+          $$StoredContactsTableOrderingComposer,
+          $$StoredContactsTableAnnotationComposer,
+          $$StoredContactsTableCreateCompanionBuilder,
+          $$StoredContactsTableUpdateCompanionBuilder,
+          (
+            StoredContact,
+            BaseReferences<_$AppDatabase, $StoredContactsTable, StoredContact>,
+          ),
+          StoredContact,
+          PrefetchHooks Function()
+        > {
+  $$StoredContactsTableTableManager(
+    _$AppDatabase db,
+    $StoredContactsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StoredContactsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StoredContactsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StoredContactsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<String> publicKey = const Value.absent(),
+                Value<String> publicKeyFingerprint = const Value.absent(),
+                Value<bool> isVerified = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StoredContactsCompanion(
+                id: id,
+                displayName: displayName,
+                publicKey: publicKey,
+                publicKeyFingerprint: publicKeyFingerprint,
+                isVerified: isVerified,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String displayName,
+                required String publicKey,
+                required String publicKeyFingerprint,
+                Value<bool> isVerified = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => StoredContactsCompanion.insert(
+                id: id,
+                displayName: displayName,
+                publicKey: publicKey,
+                publicKeyFingerprint: publicKeyFingerprint,
+                isVerified: isVerified,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StoredContactsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StoredContactsTable,
+      StoredContact,
+      $$StoredContactsTableFilterComposer,
+      $$StoredContactsTableOrderingComposer,
+      $$StoredContactsTableAnnotationComposer,
+      $$StoredContactsTableCreateCompanionBuilder,
+      $$StoredContactsTableUpdateCompanionBuilder,
+      (
+        StoredContact,
+        BaseReferences<_$AppDatabase, $StoredContactsTable, StoredContact>,
+      ),
+      StoredContact,
       PrefetchHooks Function()
     >;
 typedef $$ConversationsTableCreateCompanionBuilder =
@@ -5243,6 +5907,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$StoredIdentitiesTableTableManager get storedIdentities =>
       $$StoredIdentitiesTableTableManager(_db, _db.storedIdentities);
+  $$StoredContactsTableTableManager get storedContacts =>
+      $$StoredContactsTableTableManager(_db, _db.storedContacts);
   $$ConversationsTableTableManager get conversations =>
       $$ConversationsTableTableManager(_db, _db.conversations);
   $$MessagesTableTableManager get messages =>

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../core/storage/identity_repository.dart';
@@ -90,7 +92,32 @@ class SettingsScreen extends ConsumerWidget {
               ),
               isThreeLine: true,
               onTap: () => _editDisplayName(context, ref),
+              trailing: IconButton(
+                tooltip: 'Copier ma clé publique',
+                icon: const Icon(Icons.copy_outlined),
+                onPressed: () async {
+                  try {
+                    final key = await ref.read(identityRepositoryProvider).ownPublicKeyBase64();
+                    await Clipboard.setData(ClipboardData(text: key));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Clé publique copiée')),
+                    );
+                  } catch (_) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Impossible de copier la clé publique.')),
+                    );
+                  }
+                },
+              ),
             ),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.people_outline),
+            title: const Text('Contacts de confiance'),
+            onTap: () => context.go('/settings/contacts'),
           ),
           const Divider(height: 1),
           ListTile(

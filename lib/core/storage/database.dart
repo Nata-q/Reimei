@@ -129,9 +129,22 @@ class Checkins extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+class StoredContacts extends Table {
+  TextColumn get id => text()();
+  TextColumn get displayName => text()();
+  TextColumn get publicKey => text().unique()();
+  TextColumn get publicKeyFingerprint => text()();
+  BoolColumn get isVerified => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     StoredIdentities,
+    StoredContacts,
     Conversations,
     Messages,
     StoredResourceCategories,
@@ -145,7 +158,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -176,6 +189,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 6) {
             await migrator.addColumn(storedIdentities, storedIdentities.publicKey);
+          }
+          if (from < 7) {
+            await migrator.createTable(storedContacts);
           }
         },
         beforeOpen: (details) async {
