@@ -120,7 +120,8 @@ flutter run -d chrome
 ## État actuel
 
 L’identité locale est créée au premier lancement : la clé publique et l’empreinte sont dans Drift, la graine privée est dans le secure storage, et le nom se change dans Paramètres. Le Bluetooth reste absent.
-Les contacts sont locaux, ajoutés à la main et vérifiables par empreinte ; pas de QR, pas de Bluetooth, et pas encore de lien avec les conversations.
+Les contacts sont locaux, ajoutés à la main et vérifiables par empreinte ; pas de QR ni de Bluetooth.
+Les nouveaux messages sont chiffrés pour la clé publique d’un contact et ne sont pas encore propagés ; file d’envoi et Bluetooth absents.
 
 ## Licence
 

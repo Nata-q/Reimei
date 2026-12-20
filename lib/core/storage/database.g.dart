@@ -842,6 +842,17 @@ class $ConversationsTable extends Conversations
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _contactIdMeta = const VerificationMeta(
+    'contactId',
+  );
+  @override
+  late final GeneratedColumn<String> contactId = GeneratedColumn<String>(
+    'contact_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -854,7 +865,7 @@ class $ConversationsTable extends Conversations
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, title, updatedAt];
+  List<GeneratedColumn> get $columns => [id, title, contactId, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -879,6 +890,12 @@ class $ConversationsTable extends Conversations
       );
     } else if (isInserting) {
       context.missing(_titleMeta);
+    }
+    if (data.containsKey('contact_id')) {
+      context.handle(
+        _contactIdMeta,
+        contactId.isAcceptableOrUnknown(data['contact_id']!, _contactIdMeta),
+      );
     }
     if (data.containsKey('updated_at')) {
       context.handle(
@@ -905,6 +922,10 @@ class $ConversationsTable extends Conversations
         DriftSqlType.string,
         data['${effectivePrefix}title'],
       )!,
+      contactId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contact_id'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -921,10 +942,14 @@ class $ConversationsTable extends Conversations
 class Conversation extends DataClass implements Insertable<Conversation> {
   final String id;
   final String title;
+
+  /// Null : conversation historique contenant des messages UTF-8 non chiffrés.
+  final String? contactId;
   final DateTime updatedAt;
   const Conversation({
     required this.id,
     required this.title,
+    this.contactId,
     required this.updatedAt,
   });
   @override
@@ -932,6 +957,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['title'] = Variable<String>(title);
+    if (!nullToAbsent || contactId != null) {
+      map['contact_id'] = Variable<String>(contactId);
+    }
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -940,6 +968,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     return ConversationsCompanion(
       id: Value(id),
       title: Value(title),
+      contactId: contactId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contactId),
       updatedAt: Value(updatedAt),
     );
   }
@@ -952,6 +983,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     return Conversation(
       id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
+      contactId: serializer.fromJson<String?>(json['contactId']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -961,20 +993,27 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
+      'contactId': serializer.toJson<String?>(contactId),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
-  Conversation copyWith({String? id, String? title, DateTime? updatedAt}) =>
-      Conversation(
-        id: id ?? this.id,
-        title: title ?? this.title,
-        updatedAt: updatedAt ?? this.updatedAt,
-      );
+  Conversation copyWith({
+    String? id,
+    String? title,
+    Value<String?> contactId = const Value.absent(),
+    DateTime? updatedAt,
+  }) => Conversation(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    contactId: contactId.present ? contactId.value : this.contactId,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
   Conversation copyWithCompanion(ConversationsCompanion data) {
     return Conversation(
       id: data.id.present ? data.id.value : this.id,
       title: data.title.present ? data.title.value : this.title,
+      contactId: data.contactId.present ? data.contactId.value : this.contactId,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -984,36 +1023,41 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     return (StringBuffer('Conversation(')
           ..write('id: $id, ')
           ..write('title: $title, ')
+          ..write('contactId: $contactId, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, title, updatedAt);
+  int get hashCode => Object.hash(id, title, contactId, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Conversation &&
           other.id == this.id &&
           other.title == this.title &&
+          other.contactId == this.contactId &&
           other.updatedAt == this.updatedAt);
 }
 
 class ConversationsCompanion extends UpdateCompanion<Conversation> {
   final Value<String> id;
   final Value<String> title;
+  final Value<String?> contactId;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const ConversationsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
+    this.contactId = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ConversationsCompanion.insert({
     required String id,
     required String title,
+    this.contactId = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1022,12 +1066,14 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
   static Insertable<Conversation> custom({
     Expression<String>? id,
     Expression<String>? title,
+    Expression<String>? contactId,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (title != null) 'title': title,
+      if (contactId != null) 'contact_id': contactId,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1036,12 +1082,14 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
   ConversationsCompanion copyWith({
     Value<String>? id,
     Value<String>? title,
+    Value<String?>? contactId,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return ConversationsCompanion(
       id: id ?? this.id,
       title: title ?? this.title,
+      contactId: contactId ?? this.contactId,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1055,6 +1103,9 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     }
     if (title.present) {
       map['title'] = Variable<String>(title.value);
+    }
+    if (contactId.present) {
+      map['contact_id'] = Variable<String>(contactId.value);
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
@@ -1070,6 +1121,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     return (StringBuffer('ConversationsCompanion(')
           ..write('id: $id, ')
           ..write('title: $title, ')
+          ..write('contactId: $contactId, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4135,6 +4187,7 @@ typedef $$ConversationsTableCreateCompanionBuilder =
     ConversationsCompanion Function({
       required String id,
       required String title,
+      Value<String?> contactId,
       required DateTime updatedAt,
       Value<int> rowid,
     });
@@ -4142,6 +4195,7 @@ typedef $$ConversationsTableUpdateCompanionBuilder =
     ConversationsCompanion Function({
       Value<String> id,
       Value<String> title,
+      Value<String?> contactId,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -4196,6 +4250,11 @@ class $$ConversationsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get contactId => $composableBuilder(
+    column: $table.contactId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
@@ -4246,6 +4305,11 @@ class $$ConversationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get contactId => $composableBuilder(
+    column: $table.contactId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -4266,6 +4330,9 @@ class $$ConversationsTableAnnotationComposer
 
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get contactId =>
+      $composableBuilder(column: $table.contactId, builder: (column) => column);
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -4326,11 +4393,13 @@ class $$ConversationsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
+                Value<String?> contactId = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion(
                 id: id,
                 title: title,
+                contactId: contactId,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -4338,11 +4407,13 @@ class $$ConversationsTableTableManager
               ({
                 required String id,
                 required String title,
+                Value<String?> contactId = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion.insert(
                 id: id,
                 title: title,
+                contactId: contactId,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

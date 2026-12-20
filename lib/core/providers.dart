@@ -23,12 +23,24 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 
 /// Repository Drift conversations / messages.
 final messagesRepositoryProvider = Provider<MessagesRepository>((ref) {
-  return MessagesRepository(ref.watch(appDatabaseProvider));
+  return MessagesRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(identityRepositoryProvider),
+    crypto: ref.watch(cryptoServiceProvider),
+  );
 });
 
 /// Liste des conversations (refresh via [Ref.invalidate]).
 final conversationsProvider = FutureProvider<List<Conversation>>((ref) {
   return ref.watch(messagesRepositoryProvider).getConversations();
+});
+
+/// Auto-dispose : ne pas conserver le texte déchiffré après fermeture du fil.
+final conversationViewProvider =
+    FutureProvider.autoDispose.family<ConversationView, String>((ref, id) {
+  ref.watch(contactsProvider);
+  ref.watch(localIdentityProvider);
+  return ref.watch(messagesRepositoryProvider).readConversation(id);
 });
 
 final resourcesRepositoryProvider = Provider<ResourcesRepository>((ref) {

@@ -1,10 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/mesh/mesh_transport.dart';
 import '../../core/providers.dart';
+import '../../core/storage/messages_repository.dart';
+import '../messages/contact_picker.dart';
 
 const kEmergencyMessage = 'URGENCE – J’ai besoin d’aide immédiatement.';
 const kEmergencyPriority = 1;
@@ -31,14 +30,14 @@ class EmergencySheet extends ConsumerStatefulWidget {
 
 class _EmergencySheetState extends ConsumerState<EmergencySheet> {
   final _messageCtrl = TextEditingController(text: kEmergencyMessage);
-  final _recipientCtrl = TextEditingController();
   String? _conversationId;
+  String? _contactId;
+  String? _contactName;
   var _sending = false;
 
   @override
   void dispose() {
     _messageCtrl.dispose();
-    _recipientCtrl.dispose();
     super.dispose();
   }
 
@@ -50,45 +49,28 @@ class _EmergencySheetState extends ConsumerState<EmergencySheet> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final repo = ref.read(messagesRepositoryProvider);
-      final typed = _recipientCtrl.text.trim();
-      final conversationId = _conversationId ??
-          await repo.findOrCreateConversation(
-            typed.isEmpty ? 'Urgence' : typed,
-          );
+      if (_conversationId == null && _contactId == null) {
+        throw const MessageException(
+          'Choisis un contact pour chiffrer l’alerte.',
+        );
+      }
+      final conversationId =
+          _conversationId ?? await repo.findOrCreateConversation(_contactId!);
 
-      final messageId = await repo.sendMessage(
+      await repo.sendMessage(
         conversationId,
         text,
-        'local-placeholder',
         priority: kEmergencyPriority,
       );
       ref.invalidate(conversationsProvider);
-
-      var propagated = false;
-      try {
-        final mesh = ref.read(meshTransportProvider);
-        await mesh.start();
-        await mesh.send(
-          MeshPacket(
-            id: messageId,
-            type: 'emergency',
-            payload: utf8.encode(text),
-            createdAt: DateTime.now(),
-          ),
-        );
-        propagated = true;
-      } catch (_) {
-        propagated = false;
-      }
+      ref.invalidate(conversationViewProvider(conversationId));
 
       if (!mounted) return;
       Navigator.of(context).pop();
       messenger.showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text(
-            propagated
-                ? 'Alerte envoyée'
-                : 'Alerte enregistrée et prête à être propagée',
+            'Alerte chiffrée enregistrée localement — non propagée.',
           ),
         ),
       );
@@ -105,6 +87,11 @@ class _EmergencySheetState extends ConsumerState<EmergencySheet> {
   @override
   Widget build(BuildContext context) {
     final conversationsAsync = ref.watch(conversationsProvider);
+    final contacts = ref.watch(contactsProvider).asData?.value;
+    final selectedContacts = contacts?.where((c) => c.id == _contactId);
+    final unverified =
+        selectedContacts?.isNotEmpty == true &&
+        !selectedContacts!.first.isVerified;
     final theme = Theme.of(context);
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
 
@@ -134,7 +121,7 @@ class _EmergencySheetState extends ConsumerState<EmergencySheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Choisis une conversation, ou saisis un nom. Sans destinataire, l’alerte part dans « Urgence ».',
+              'Choisis une conversation liée à un contact ou un contact enregistré. L’alerte sera chiffrée et enregistrée localement, sans propagation.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: const Color(0xFFC5CAD3),
                 height: 1.4,
@@ -145,9 +132,12 @@ class _EmergencySheetState extends ConsumerState<EmergencySheet> {
               loading: () => const LinearProgressIndicator(),
               error: (error, _) => Text('Conversations indisponibles : $error'),
               data: (conversations) {
-                if (conversations.isEmpty) {
+                final eligible = conversations
+                    .where((c) => c.contactId != null)
+                    .toList();
+                if (eligible.isEmpty) {
                   return Text(
-                    'Aucune conversation pour le moment.',
+                    'Aucune conversation liée à un contact pour le moment.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: const Color(0xFFC5CAD3),
                     ),
@@ -157,7 +147,7 @@ class _EmergencySheetState extends ConsumerState<EmergencySheet> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final conversation in conversations)
+                    for (final conversation in eligible)
                       ChoiceChip(
                         selected: _conversationId == conversation.id,
                         showCheckmark: false,
@@ -165,7 +155,8 @@ class _EmergencySheetState extends ConsumerState<EmergencySheet> {
                         onSelected: (_) {
                           setState(() {
                             _conversationId = conversation.id;
-                            _recipientCtrl.clear();
+                            _contactId = conversation.contactId;
+                            _contactName = null;
                           });
                         },
                       ),
@@ -174,19 +165,21 @@ class _EmergencySheetState extends ConsumerState<EmergencySheet> {
               },
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _recipientCtrl,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nom ou identifiant temporaire',
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (_) {
-                if (_conversationId != null) {
-                  setState(() => _conversationId = null);
-                }
-              },
+            OutlinedButton(
+              onPressed: _sending
+                  ? null
+                  : () async {
+                      final contact = await pickMessageContact(context);
+                      if (!mounted || contact == null) return;
+                      setState(() {
+                        _conversationId = null;
+                        _contactId = contact.id;
+                        _contactName = contact.displayName;
+                      });
+                    },
+              child: Text(_contactName ?? 'Choisir un contact'),
             ),
+            if (unverified) const Text(unverifiedKeyWarning),
             const SizedBox(height: 12),
             TextField(
               controller: _messageCtrl,

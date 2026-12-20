@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
 import '../../core/storage/database.dart';
+import 'contact_picker.dart';
 
 /// Alias local (même instance que [conversationsProvider]).
 final _conversationsProvider = conversationsProvider;
@@ -12,53 +13,24 @@ final _conversationsProvider = conversationsProvider;
 class MessagesScreen extends ConsumerWidget {
   const MessagesScreen({super.key});
 
-  /// Dialog titre → insert Drift → refresh liste.
+  /// Un nouveau fil choisit son destinataire parmi les contacts locaux.
   Future<void> _createConversation(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController();
-    final title = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Nouvelle conversation'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Titre',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (value) {
-              Navigator.of(dialogContext).pop(value.trim());
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(controller.text.trim());
-              },
-              child: const Text('Créer'),
-            ),
-          ],
-        );
-      },
-    );
-    controller.dispose();
-
-    if (title == null || title.isEmpty) return;
-
+    final contact = await pickMessageContact(context);
+    if (contact == null || !context.mounted) return;
     try {
-      await ref.read(messagesRepositoryProvider).createConversation(title);
+      final id = await ref
+          .read(messagesRepositoryProvider)
+          .createConversation(contact.id);
       ref.invalidate(_conversationsProvider);
+      if (!context.mounted) return;
+      context.push(
+        '/messages/$id?title=${Uri.encodeComponent(contact.displayName)}',
+      );
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Création impossible : $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Création impossible : $error')));
     }
   }
 
@@ -114,6 +86,11 @@ class MessagesScreen extends ConsumerWidget {
                 child: ListTile(
                   leading: const Icon(Icons.chat_bubble_outline),
                   title: Text(conversation.title),
+                  subtitle: Text(
+                    conversation.contactId == null
+                        ? 'Ancienne conversation non chiffrée'
+                        : 'Messages chiffrés · stockage local',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _openConversation(context, conversation),
                 ),

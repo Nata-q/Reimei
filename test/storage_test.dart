@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reimei/core/models/checkin_status.dart';
@@ -8,6 +10,7 @@ import 'package:reimei/core/storage/identity_repository.dart';
 import 'package:reimei/core/storage/private_key_store.dart';
 import 'package:reimei/core/models/personal_stock.dart';
 import 'package:reimei/core/storage/messages_repository.dart';
+import 'package:reimei/core/storage/contacts_repository.dart';
 import 'package:reimei/core/storage/personal_stock_repository.dart';
 import 'package:reimei/core/storage/resources_repository.dart';
 
@@ -31,16 +34,18 @@ void main() {
   });
 
   test('conversation et message persistent', () async {
-    final repo = MessagesRepository(db);
-    await repo.createConversation('Voisins');
+    final identity = IdentityRepository(db, MemoryPrivateKeyStore());
+    await identity.loadOrCreate();
+    final contactId = await ContactsRepository(
+      db,
+      identity,
+    ).add('Voisins', base64Encode(List<int>.generate(32, (i) => i + 1)));
+    final repo = MessagesRepository(db, identity);
+    await repo.createConversation(contactId);
     final conversations = await repo.getConversations();
     expect(conversations, hasLength(1));
 
-    await repo.sendMessage(
-      conversations.first.id,
-      'Eau disponible',
-      'local-placeholder',
-    );
+    await repo.sendMessage(conversations.first.id, 'Eau disponible');
     final messages = await repo.getMessages(conversations.first.id);
     expect(messages, hasLength(1));
     expect(messages.first.priority, 0);
@@ -48,7 +53,6 @@ void main() {
     final alertId = await repo.sendMessage(
       conversations.first.id,
       'URGENCE – J’ai besoin d’aide immédiatement.',
-      'local-placeholder',
       priority: 1,
     );
     final withAlert = await repo.getMessages(conversations.first.id);
@@ -65,7 +69,10 @@ void main() {
 
     final custom = await resources.createCategory('Vêtements');
     expect(custom.name, 'Vêtements');
-    expect((await resources.getCategories()).any((c) => c.id == custom.id), isTrue);
+    expect(
+      (await resources.getCategories()).any((c) => c.id == custom.id),
+      isTrue,
+    );
 
     await resources.add(
       kind: ResourceKind.surplus,
@@ -91,7 +98,10 @@ void main() {
     expect((await resources.getAll()).first.quantity, 0);
 
     await resources.setStatus(stored.first.id, ResourceStatus.shared);
-    expect((await resources.getAll()).first.status, ResourceStatus.shared.index);
+    expect(
+      (await resources.getAll()).first.status,
+      ResourceStatus.shared.index,
+    );
 
     await resources.setStatus(stored.first.id, ResourceStatus.resolved);
     expect(await resources.getAll(), isEmpty);
@@ -105,8 +115,10 @@ void main() {
     await resources.delete(need.id);
     expect(await resources.getAll(), isEmpty);
 
-    final identity =
-        await IdentityRepository(db, MemoryPrivateKeyStore()).loadOrCreate();
+    final identity = await IdentityRepository(
+      db,
+      MemoryPrivateKeyStore(),
+    ).loadOrCreate();
     final checkins = CheckinsRepository(db);
     await checkins.save(
       identityId: identity.id,

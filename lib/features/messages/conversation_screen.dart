@@ -1,16 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
-import '../../core/storage/database.dart';
-
-/// Messages d'une conversation (refresh via invalidate).
-final conversationMessagesProvider =
-    FutureProvider.family<List<Message>, String>((ref, conversationId) {
-  return ref.watch(messagesRepositoryProvider).getMessages(conversationId);
-});
+import '../../core/storage/messages_repository.dart';
 
 /// Fil de discussion local + champ d'envoi.
 class ConversationScreen extends ConsumerWidget {
@@ -23,47 +15,67 @@ class ConversationScreen extends ConsumerWidget {
   final String conversationId;
   final String title;
 
-  static const _localSenderId = 'local-placeholder';
-
   Future<void> _send(WidgetRef ref, String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
 
-    await ref.read(messagesRepositoryProvider).sendMessage(
-          conversationId,
-          trimmed,
-          _localSenderId,
-        );
-    ref.invalidate(conversationMessagesProvider(conversationId));
+    await ref
+        .read(messagesRepositoryProvider)
+        .sendMessage(conversationId, trimmed);
+    ref.invalidate(conversationViewProvider(conversationId));
     ref.invalidate(conversationsProvider);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncMessages =
-        ref.watch(conversationMessagesProvider(conversationId));
+    final asyncMessages = ref.watch(conversationViewProvider(conversationId));
+    final view = asyncMessages.asData?.value;
+    final canSend =
+        view?.conversation.contactId != null && view?.contact != null;
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: Column(
         children: [
+          if (view != null)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                view.conversation.contactId == null
+                    ? 'Ancienne conversation sans contact : lecture seule. Crée une nouvelle conversation pour envoyer un message chiffré.'
+                    : view.contact == null
+                    ? 'Contact introuvable. Envoi indisponible.'
+                    : !view.contact!.isVerified
+                    ? unverifiedKeyWarning
+                    : 'Messages chiffrés · enregistrés localement, non propagés.',
+              ),
+            ),
           Expanded(
             child: asyncMessages.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(
-                    'Impossible de charger les messages.\n$error',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Impossible de charger les messages.\n$error',
+                        textAlign: TextAlign.center,
+                      ),
+                      TextButton(
+                        onPressed: () => ref.invalidate(
+                          conversationViewProvider(conversationId),
+                        ),
+                        child: const Text('Réessayer'),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              data: (messages) {
+              data: (view) {
+                final messages = view.messages;
                 if (messages.isEmpty) {
                   return Center(
                     child: Text(
@@ -79,9 +91,9 @@ class ConversationScreen extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
-                    final message = messages[index];
-                    final isLocal = message.senderId == _localSenderId;
-                    final plaintext = _decodePreview(message.ciphertext);
+                    final readable = messages[index];
+                    final message = readable.stored;
+                    final isLocal = message.senderId == view.localIdentityId;
 
                     return Align(
                       alignment: isLocal
@@ -98,12 +110,15 @@ class ConversationScreen extends ConsumerWidget {
                         ),
                         decoration: BoxDecoration(
                           color: isLocal
-                              ? theme.colorScheme.primary.withValues(alpha: 0.22)
+                              ? theme.colorScheme.primary.withValues(
+                                  alpha: 0.22,
+                                )
                               : theme.colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: theme.colorScheme.outline
-                                .withValues(alpha: 0.35),
+                            color: theme.colorScheme.outline.withValues(
+                              alpha: 0.35,
+                            ),
                           ),
                         ),
                         child: Column(
@@ -120,7 +135,11 @@ class ConversationScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 4),
                             ],
-                            Text(plaintext),
+                            if (readable.isLegacy) ...[
+                              const Text('Ancien message non chiffré'),
+                              const SizedBox(height: 4),
+                            ],
+                            Text(readable.text),
                             const SizedBox(height: 4),
                             Text(
                               _formatTime(message.createdAt),
@@ -128,6 +147,8 @@ class ConversationScreen extends ConsumerWidget {
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
+                            if (!readable.isLegacy)
+                              const Text('En attente · non propagé'),
                           ],
                         ),
                       ),
@@ -137,7 +158,10 @@ class ConversationScreen extends ConsumerWidget {
               },
             ),
           ),
-          _MessageComposer(onSend: (text) => _send(ref, text)),
+          _MessageComposer(
+            enabled: canSend,
+            onSend: (text) => _send(ref, text),
+          ),
         ],
       ),
     );
@@ -145,9 +169,10 @@ class ConversationScreen extends ConsumerWidget {
 }
 
 class _MessageComposer extends StatefulWidget {
-  const _MessageComposer({required this.onSend});
+  const _MessageComposer({required this.onSend, required this.enabled});
 
   final Future<void> Function(String text) onSend;
+  final bool enabled;
 
   @override
   State<_MessageComposer> createState() => _MessageComposerState();
@@ -164,17 +189,16 @@ class _MessageComposerState extends State<_MessageComposer> {
   }
 
   Future<void> _submit() async {
-    if (_sending) return;
+    if (_sending || !widget.enabled) return;
     final text = _controller.text;
     setState(() => _sending = true);
     try {
       await widget.onSend(text);
-      _controller.clear();
+      if (mounted) _controller.clear();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Envoi impossible : $error')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Envoi impossible : $error')));
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -191,6 +215,7 @@ class _MessageComposerState extends State<_MessageComposer> {
           children: [
             Expanded(
               child: TextField(
+                enabled: widget.enabled && !_sending,
                 controller: _controller,
                 minLines: 1,
                 maxLines: 4,
@@ -205,21 +230,13 @@ class _MessageComposerState extends State<_MessageComposer> {
             ),
             const SizedBox(width: 8),
             FilledButton(
-              onPressed: _sending ? null : _submit,
+              onPressed: _sending || !widget.enabled ? null : _submit,
               child: const Text('Envoyer'),
             ),
           ],
         ),
       ),
     );
-  }
-}
-
-String _decodePreview(List<int> ciphertext) {
-  try {
-    return utf8.decode(ciphertext);
-  } catch (_) {
-    return '[message illisible]';
   }
 }
 
