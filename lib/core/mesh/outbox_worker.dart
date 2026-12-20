@@ -41,6 +41,10 @@ class OutboxWorker {
               createdAt: row.createdAt,
             ),
           );
+        } on MeshNoPeer {
+          // L'absence de voisin n'est pas une panne radio. Attendre une
+          // connexion ou une action explicite, sans tentative ni boucle.
+          return;
         } catch (_) {
           await _outbox.markFailed(row.id);
           continue;

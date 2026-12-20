@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../core/storage/identity_repository.dart';
+import 'mesh_settings_tile.dart';
 
 /// Paramètres locaux — identité, mesh, à propos.
 class SettingsScreen extends ConsumerWidget {
@@ -120,20 +121,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => context.go('/settings/contacts'),
           ),
           const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.bluetooth),
-            title: const Text('Transport mesh'),
-            subtitle: const Text('StubMeshTransport (pas de Bluetooth réel)'),
-            onTap: () async {
-              final mesh = ref.read(meshTransportProvider);
-              await mesh.start();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Mesh stub démarré.')),
-                );
-              }
-            },
-          ),
+          const MeshSettingsTile(),
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.storage_outlined),

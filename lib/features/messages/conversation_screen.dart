@@ -49,7 +49,7 @@ class ConversationScreen extends ConsumerWidget {
                     ? 'Contact introuvable. Envoi indisponible.'
                     : !view.contact!.isVerified
                     ? unverifiedKeyWarning
-                    : 'Messages chiffrés · transport local stub uniquement.',
+                    : 'Messages chiffrés · remise au transport local uniquement.',
               ),
             ),
           Expanded(
@@ -148,7 +148,7 @@ class ConversationScreen extends ConsumerWidget {
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
-                            if (!readable.isLegacy) ...[
+                            if (!readable.isLegacy && isLocal) ...[
                               Text(_deliveryLabel(message.deliveryState)),
                               if (message.deliveryState ==
                                   MessageDeliveryState.failed.index)

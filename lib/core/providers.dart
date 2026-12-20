@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'crypto/crypto_service.dart';
+import 'mesh/ble_mesh_transport.dart';
+import 'mesh/message_receiver.dart';
+import 'mesh/mesh_platform.dart';
 import 'mesh/mesh_transport.dart';
 import 'mesh/outbox_worker.dart';
 import 'mesh/stub_mesh_transport.dart';
@@ -157,11 +161,64 @@ class TickerMessages extends Notifier<List<TickerMessage>> {
   }
 }
 
-/// Transport mesh — stub aujourd'hui, BLE demain (même interface).
+/// Radio native uniquement sur Android ; Web, iOS et tests hôte gardent le stub.
 final meshTransportProvider = Provider<MeshTransport>((ref) {
+  if (isAndroidDevice) {
+    final identity = ref.watch(identityRepositoryProvider);
+    final ble = BleMeshTransport(
+      ownPublicKey: () async {
+        await identity.loadOrCreate();
+        return base64Decode(await identity.ownPublicKeyBase64());
+      },
+    );
+    ref.onDispose(ble.dispose);
+    return ble;
+  }
   final stub = StubMeshTransport();
   ref.onDispose(stub.dispose);
   return stub;
+});
+
+final unknownMeshKeysProvider = StateProvider<int>((ref) => 0);
+
+final bleRadioStatusProvider = StreamProvider<BleRadioStatus>((ref) async* {
+  final mesh = ref.watch(meshTransportProvider);
+  if (mesh is BleMeshTransport) {
+    yield mesh.status;
+    yield* mesh.statuses;
+  } else {
+    yield const BleRadioStatus(BleRadioState.stopped);
+  }
+});
+
+final messageReceiverProvider = Provider<MessageReceiver>((ref) {
+  return MessageReceiver(
+    ref.watch(appDatabaseProvider),
+    ref.watch(identityRepositoryProvider),
+    crypto: ref.watch(cryptoServiceProvider),
+    onUnknownKey: () => ref.read(unknownMeshKeysProvider.notifier).state++,
+  );
+});
+
+/// Le stub garde son écho de test : seule la radio BLE alimente la réception.
+final bleReceptionProvider = Provider<void>((ref) {
+  final mesh = ref.watch(meshTransportProvider);
+  if (mesh is! BleMeshTransport) return;
+  final receiver = ref.watch(messageReceiverProvider);
+  Future<void> receive(MeshPacket packet) async {
+    try {
+      if (await receiver.receive(packet) == ReceiveResult.stored) {
+        ref.invalidate(conversationsProvider);
+      }
+    } catch (_) {
+      // Aucun détail de paquet, de clé ni de déchiffrement dans les logs.
+    }
+  }
+
+  final subscription = mesh.incoming.listen((packet) {
+    unawaited(receive(packet));
+  });
+  ref.onDispose(subscription.cancel);
 });
 
 final outboxRepositoryProvider = Provider<OutboxRepository>((ref) {
@@ -178,6 +235,7 @@ final outboxWorkerProvider = Provider<OutboxWorker>((ref) {
 /// Activé à la racine : reprise au lancement et après chaque mise en file.
 /// Observer les ids pending évite une boucle sur les compteurs d'échecs.
 final outboxStartupProvider = Provider<void>((ref) {
+  ref.watch(bleReceptionProvider);
   final worker = ref.watch(outboxWorkerProvider);
   Future<void> flushSafely() async {
     try {
@@ -195,5 +253,15 @@ final outboxStartupProvider = Provider<void>((ref) {
         if (ids.isNotEmpty) unawaited(flushSafely());
       }, onError: (Object _, StackTrace _) {});
   ref.onDispose(subscription.cancel);
+  // Un nouveau voisin réveille les pending, pas les événements répétés du
+  // même voisinage. MeshNoPeer n'entraîne donc pas de boucle de tentatives.
+  final mesh = ref.watch(meshTransportProvider);
+  Set<String> previousPeers = {};
+  final peersSubscription = mesh.peers.listen((peers) {
+    final hasNewPeer = peers.any((id) => !previousPeers.contains(id));
+    previousPeers = peers.toSet();
+    if (hasNewPeer) unawaited(flushSafely());
+  });
+  ref.onDispose(peersSubscription.cancel);
   unawaited(flushSafely());
 });

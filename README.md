@@ -49,7 +49,7 @@ lib/
 | **State** | **Riverpod** (`flutter_riverpod`) — providers dans `core/providers.dart` |
 | **Stockage** | **Drift** (SQLite) via `drift_flutter` — tables identité, conversations, messages (ciphertext), ressources, check-ins |
 | **Crypto** | Package **`cryptography`** — X25519 + ChaCha20-Poly1305 (`CryptoService`) |
-| **Mesh** | Abstraction `MeshTransport` + **`StubMeshTransport`** (écho local, pas de BLE réel) |
+| **Mesh** | `BleMeshTransport` Android (un saut, Kotlin/GATT) ; `StubMeshTransport` sur Web/iOS/tests hôte |
 | **Navigation** | **go_router** + `StatefulShellRoute` (5 onglets) |
 
 ### Offline-first
@@ -119,9 +119,21 @@ flutter run -d chrome
 
 ## État actuel
 
-L’identité locale est créée au premier lancement : la clé publique et l’empreinte sont dans Drift, la graine privée est dans le secure storage, et le nom se change dans Paramètres. Le Bluetooth reste absent.
-Les contacts sont locaux, ajoutés à la main et vérifiables par empreinte ; pas de QR ni de Bluetooth.
-Les nouveaux messages sont chiffrés pour la clé publique d’un contact : file d’envoi locale persistante, remise au transport stub uniquement ; Bluetooth toujours absent.
+L’identité locale est créée au premier lancement : la clé publique et l’empreinte sont dans Drift, la graine privée est dans le secure storage, et le nom se change dans Paramètres.
+Les contacts sont locaux, ajoutés à la main et vérifiables par empreinte ; pas de QR.
+Les messages chiffrés passent par la file locale persistante : Bluetooth LE Android à un saut, transport simulé sur Web/iOS ; sans relais, sans multi-hop.
+
+### Bluetooth Android — premier essai matériel à effectuer
+
+Android 12+ est requis pour la découverte sans permission de localisation. Sur les versions antérieures, la radio signale cette limite et les messages restent en file. Les deux téléphones doivent déjà avoir la clé publique de l’autre. Dans Paramètres, **Activer le Bluetooth** demande les permissions de proximité puis relance la file ; le démarrage automatique n’ouvre aucun dialogue. Si la radio est désactivée, l’activer dans les réglages Android.
+
+Le service et la caractéristique fixes sont définis uniquement dans `lib/core/mesh/ble_codec.dart`, puis transmis à Kotlin. `app.reimei/mesh` est le MethodChannel ; `app.reimei/mesh/events` est l’EventChannel séparé. Le MTU demandé est 512, avec fragmentation adaptée au MTU obtenu (23 par défaut). L’enveloppe versionnée ajoute la clé publique et l’UUID au ciphertext sur le câble seulement. Le framing et ses bornes sont documentés et testés dans le codec Dart.
+
+Sans pair connecté, aucun essai n’est consommé. « Remis au réseau local » signifie que toutes les trames ont été acquittées par au moins une connexion GATT, pas que le contact a reçu ou lu le message. Une clé inconnue est ignorée sans contact automatique ; le compteur de Paramètres couvre la session courante. Un paquet reçu n’est jamais remis en file.
+
+Le transport est lié à l’activité de l’application : garder les deux apps ouvertes au premier plan pour l’essai. Aucun service d’arrière-plan ni support BLE iOS n’est implémenté.
+
+Validation matérielle à réaliser avec **deux Android 12+ compatibles publicité BLE** : échanger leurs clés publiques dans les contacts, activer le Bluetooth depuis Paramètres sur les deux appareils, attendre une connexion, envoyer « secret » depuis A, vérifier sur B une seule bulle lisible après réouverture et uniquement le blob chiffré dans SQLite. Répéter dans le sens B→A. Les tests sans téléphone ne prouvent pas ce parcours radio.
 
 ## Licence
 
