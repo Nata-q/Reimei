@@ -22,16 +22,28 @@ class MessagesRepository {
         .get();
   }
 
-  /// Crée une conversation locale avec un titre.
-  Future<void> createConversation(String title) async {
+  /// Crée une conversation locale avec un titre et renvoie son identifiant.
+  Future<String> createConversation(String title) async {
+    final id = _uuid.v4();
     final now = DateTime.now();
     await _db.into(_db.conversations).insert(
           ConversationsCompanion.insert(
-            id: _uuid.v4(),
+            id: id,
             title: title,
             updatedAt: now,
           ),
         );
+    return id;
+  }
+
+  /// Retrouve une conversation par titre exact, ou la crée.
+  Future<String> findOrCreateConversation(String title) async {
+    final existing = await (_db.select(_db.conversations)
+          ..where((t) => t.title.equals(title))
+          ..limit(1))
+        .getSingleOrNull();
+    if (existing != null) return existing.id;
+    return createConversation(title);
   }
 
   /// Messages d'une conversation (ordre chronologique).
@@ -43,21 +55,26 @@ class MessagesRepository {
   }
 
   /// Insère un message et rafraîchit [Conversations.updatedAt].
-  Future<void> sendMessage(
+  ///
+  /// [priority] : 0 normal, 1 urgence.
+  Future<String> sendMessage(
     String conversationId,
     String text,
-    String senderId,
-  ) async {
+    String senderId, {
+    int priority = 0,
+  }) async {
+    final id = _uuid.v4();
     final now = DateTime.now();
     final ciphertext = Uint8List.fromList(utf8.encode(text));
 
     await _db.transaction(() async {
       await _db.into(_db.messages).insert(
             MessagesCompanion.insert(
-              id: _uuid.v4(),
+              id: id,
               conversationId: conversationId,
               senderId: senderId,
               ciphertext: ciphertext,
+              priority: Value(priority),
               createdAt: now,
             ),
           );
@@ -66,5 +83,6 @@ class MessagesRepository {
             ..where((t) => t.id.equals(conversationId)))
           .write(ConversationsCompanion(updatedAt: Value(now)));
     });
+    return id;
   }
 }

@@ -657,6 +657,18 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<int> priority = GeneratedColumn<int>(
+    'priority',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -675,6 +687,7 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     senderId,
     ciphertext,
     deliveryState,
+    priority,
     createdAt,
   ];
   @override
@@ -730,6 +743,12 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
         ),
       );
     }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -767,6 +786,10 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
         DriftSqlType.int,
         data['${effectivePrefix}delivery_state'],
       )!,
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}priority'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -788,6 +811,9 @@ class Message extends DataClass implements Insertable<Message> {
   /// Ciphertext opaque (blob).
   final Uint8List ciphertext;
   final int deliveryState;
+
+  /// 0 = normal, 1 = urgence
+  final int priority;
   final DateTime createdAt;
   const Message({
     required this.id,
@@ -795,6 +821,7 @@ class Message extends DataClass implements Insertable<Message> {
     required this.senderId,
     required this.ciphertext,
     required this.deliveryState,
+    required this.priority,
     required this.createdAt,
   });
   @override
@@ -805,6 +832,7 @@ class Message extends DataClass implements Insertable<Message> {
     map['sender_id'] = Variable<String>(senderId);
     map['ciphertext'] = Variable<Uint8List>(ciphertext);
     map['delivery_state'] = Variable<int>(deliveryState);
+    map['priority'] = Variable<int>(priority);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -816,6 +844,7 @@ class Message extends DataClass implements Insertable<Message> {
       senderId: Value(senderId),
       ciphertext: Value(ciphertext),
       deliveryState: Value(deliveryState),
+      priority: Value(priority),
       createdAt: Value(createdAt),
     );
   }
@@ -831,6 +860,7 @@ class Message extends DataClass implements Insertable<Message> {
       senderId: serializer.fromJson<String>(json['senderId']),
       ciphertext: serializer.fromJson<Uint8List>(json['ciphertext']),
       deliveryState: serializer.fromJson<int>(json['deliveryState']),
+      priority: serializer.fromJson<int>(json['priority']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -843,6 +873,7 @@ class Message extends DataClass implements Insertable<Message> {
       'senderId': serializer.toJson<String>(senderId),
       'ciphertext': serializer.toJson<Uint8List>(ciphertext),
       'deliveryState': serializer.toJson<int>(deliveryState),
+      'priority': serializer.toJson<int>(priority),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -853,6 +884,7 @@ class Message extends DataClass implements Insertable<Message> {
     String? senderId,
     Uint8List? ciphertext,
     int? deliveryState,
+    int? priority,
     DateTime? createdAt,
   }) => Message(
     id: id ?? this.id,
@@ -860,6 +892,7 @@ class Message extends DataClass implements Insertable<Message> {
     senderId: senderId ?? this.senderId,
     ciphertext: ciphertext ?? this.ciphertext,
     deliveryState: deliveryState ?? this.deliveryState,
+    priority: priority ?? this.priority,
     createdAt: createdAt ?? this.createdAt,
   );
   Message copyWithCompanion(MessagesCompanion data) {
@@ -875,6 +908,7 @@ class Message extends DataClass implements Insertable<Message> {
       deliveryState: data.deliveryState.present
           ? data.deliveryState.value
           : this.deliveryState,
+      priority: data.priority.present ? data.priority.value : this.priority,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -887,6 +921,7 @@ class Message extends DataClass implements Insertable<Message> {
           ..write('senderId: $senderId, ')
           ..write('ciphertext: $ciphertext, ')
           ..write('deliveryState: $deliveryState, ')
+          ..write('priority: $priority, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -899,6 +934,7 @@ class Message extends DataClass implements Insertable<Message> {
     senderId,
     $driftBlobEquality.hash(ciphertext),
     deliveryState,
+    priority,
     createdAt,
   );
   @override
@@ -910,6 +946,7 @@ class Message extends DataClass implements Insertable<Message> {
           other.senderId == this.senderId &&
           $driftBlobEquality.equals(other.ciphertext, this.ciphertext) &&
           other.deliveryState == this.deliveryState &&
+          other.priority == this.priority &&
           other.createdAt == this.createdAt);
 }
 
@@ -919,6 +956,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
   final Value<String> senderId;
   final Value<Uint8List> ciphertext;
   final Value<int> deliveryState;
+  final Value<int> priority;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const MessagesCompanion({
@@ -927,6 +965,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     this.senderId = const Value.absent(),
     this.ciphertext = const Value.absent(),
     this.deliveryState = const Value.absent(),
+    this.priority = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -936,6 +975,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     required String senderId,
     required Uint8List ciphertext,
     this.deliveryState = const Value.absent(),
+    this.priority = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -949,6 +989,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     Expression<String>? senderId,
     Expression<Uint8List>? ciphertext,
     Expression<int>? deliveryState,
+    Expression<int>? priority,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -958,6 +999,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
       if (senderId != null) 'sender_id': senderId,
       if (ciphertext != null) 'ciphertext': ciphertext,
       if (deliveryState != null) 'delivery_state': deliveryState,
+      if (priority != null) 'priority': priority,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -969,6 +1011,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     Value<String>? senderId,
     Value<Uint8List>? ciphertext,
     Value<int>? deliveryState,
+    Value<int>? priority,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -978,6 +1021,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
       senderId: senderId ?? this.senderId,
       ciphertext: ciphertext ?? this.ciphertext,
       deliveryState: deliveryState ?? this.deliveryState,
+      priority: priority ?? this.priority,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1001,6 +1045,9 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     if (deliveryState.present) {
       map['delivery_state'] = Variable<int>(deliveryState.value);
     }
+    if (priority.present) {
+      map['priority'] = Variable<int>(priority.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1018,6 +1065,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
           ..write('senderId: $senderId, ')
           ..write('ciphertext: $ciphertext, ')
           ..write('deliveryState: $deliveryState, ')
+          ..write('priority: $priority, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3633,6 +3681,7 @@ typedef $$MessagesTableCreateCompanionBuilder =
       required String senderId,
       required Uint8List ciphertext,
       Value<int> deliveryState,
+      Value<int> priority,
       required DateTime createdAt,
       Value<int> rowid,
     });
@@ -3643,6 +3692,7 @@ typedef $$MessagesTableUpdateCompanionBuilder =
       Value<String> senderId,
       Value<Uint8List> ciphertext,
       Value<int> deliveryState,
+      Value<int> priority,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -3697,6 +3747,11 @@ class $$MessagesTableFilterComposer
 
   ColumnFilters<int> get deliveryState => $composableBuilder(
     column: $table.deliveryState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get priority => $composableBuilder(
+    column: $table.priority,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3758,6 +3813,11 @@ class $$MessagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3811,6 +3871,9 @@ class $$MessagesTableAnnotationComposer
     column: $table.deliveryState,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get priority =>
+      $composableBuilder(column: $table.priority, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -3872,6 +3935,7 @@ class $$MessagesTableTableManager
                 Value<String> senderId = const Value.absent(),
                 Value<Uint8List> ciphertext = const Value.absent(),
                 Value<int> deliveryState = const Value.absent(),
+                Value<int> priority = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion(
@@ -3880,6 +3944,7 @@ class $$MessagesTableTableManager
                 senderId: senderId,
                 ciphertext: ciphertext,
                 deliveryState: deliveryState,
+                priority: priority,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -3890,6 +3955,7 @@ class $$MessagesTableTableManager
                 required String senderId,
                 required Uint8List ciphertext,
                 Value<int> deliveryState = const Value.absent(),
+                Value<int> priority = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion.insert(
@@ -3898,6 +3964,7 @@ class $$MessagesTableTableManager
                 senderId: senderId,
                 ciphertext: ciphertext,
                 deliveryState: deliveryState,
+                priority: priority,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

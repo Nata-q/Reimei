@@ -28,6 +28,7 @@ void main() {
     expect(find.text('Check-in'), findsWidgets);
     expect(find.text('Réglages'), findsWidgets);
     expect(find.text('Mode offline-first'), findsOneWidget);
+    expect(find.text('URGENCE'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Mon stock'), 200);
     expect(find.text('Mon stock'), findsOneWidget);
 
