@@ -35,6 +35,8 @@ class StoredIdentities extends Table {
 class Conversations extends Table {
   TextColumn get id => text()();
   TextColumn get title => text()();
+  /// Null : conversation historique contenant des messages UTF-8 non chiffrés.
+  TextColumn get contactId => text().nullable()();
   DateTimeColumn get updatedAt => dateTime()();
 
   @override
@@ -158,7 +160,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -192,6 +194,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 7) {
             await migrator.createTable(storedContacts);
+          }
+          if (from < 8) {
+            await migrator.addColumn(conversations, conversations.contactId);
           }
         },
         beforeOpen: (details) async {
