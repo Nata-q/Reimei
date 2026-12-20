@@ -31,14 +31,7 @@ class HomeScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
               children: [
-                Text(
-                  'Reimei',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.4,
-                  ),
-                ),
+                const _BrandLockup(),
                 const SizedBox(height: 16),
                 _EmergencyButton(
                   onPressed: () => showEmergencySheet(context),
@@ -138,6 +131,23 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _BrandLockup extends StatelessWidget {
+  const _BrandLockup();
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Image.asset(
+        'assets/brand/reimei_logo.png',
+        height: 48,
+        filterQuality: FilterQuality.medium,
+        semanticLabel: 'Reimei',
       ),
     );
   }

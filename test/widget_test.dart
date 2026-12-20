@@ -28,7 +28,7 @@ void main() {
     );
     await pumpUi(tester);
 
-    expect(find.text('Reimei'), findsWidgets);
+    expect(find.bySemanticsLabel('Reimei'), findsWidgets);
     expect(find.text('Accueil'), findsWidgets);
     expect(find.text('Messages'), findsWidgets);
     expect(find.text('Ressources'), findsWidgets);
