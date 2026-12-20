@@ -12,6 +12,8 @@ import 'mesh/outbox_worker.dart';
 import 'mesh/stub_mesh_transport.dart';
 import 'models/identity.dart';
 import 'models/ticker_message.dart';
+import 'notifications/message_alerts.dart';
+import 'notifications/message_notifications.dart';
 import 'storage/checkins_repository.dart';
 import 'storage/contacts_repository.dart';
 import 'storage/database.dart';
@@ -21,6 +23,7 @@ import 'storage/outbox_repository.dart';
 import 'storage/private_key_store.dart';
 import 'storage/personal_stock_repository.dart';
 import 'storage/resources_repository.dart';
+import 'storage/unread_messages_repository.dart';
 
 /// Base SQLite Drift (une instance app-wide).
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -41,6 +44,31 @@ final messagesRepositoryProvider = Provider<MessagesRepository>((ref) {
 /// Liste des conversations (refresh via [Ref.invalidate]).
 final conversationsProvider = FutureProvider<List<Conversation>>((ref) {
   return ref.watch(messagesRepositoryProvider).getConversations();
+});
+
+final unreadMessagesRepositoryProvider = Provider<UnreadMessagesRepository>(
+  (ref) => UnreadMessagesRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// Même flux Drift pour la navigation et la carte d'accueil.
+final unreadMessagesCountProvider = StreamProvider<int>((ref) async* {
+  final repository = ref.watch(unreadMessagesRepositoryProvider);
+  final identity = await ref.watch(localIdentityProvider.future);
+  yield* repository.watchCount(identity.id);
+});
+
+final messageNotificationsProvider = Provider<MessageNotifications>((ref) {
+  return isAndroidDevice
+      ? AndroidMessageNotifications()
+      : NoMessageNotifications();
+});
+
+final messageAlertsProvider = Provider<MessageAlerts>((ref) {
+  return MessageAlerts(
+    ref.watch(unreadMessagesRepositoryProvider),
+    ref.watch(identityRepositoryProvider),
+    ref.watch(messageNotificationsProvider),
+  );
 });
 
 /// Auto-dispose : ne pas conserver le texte déchiffré après fermeture du fil.
@@ -192,11 +220,16 @@ final bleRadioStatusProvider = StreamProvider<BleRadioStatus>((ref) async* {
 });
 
 final messageReceiverProvider = Provider<MessageReceiver>((ref) {
+  final alerts = ref.watch(messageAlertsProvider);
   return MessageReceiver(
     ref.watch(appDatabaseProvider),
     ref.watch(identityRepositoryProvider),
     crypto: ref.watch(cryptoServiceProvider),
     onUnknownKey: () => ref.read(unknownMeshKeysProvider.notifier).state++,
+    onStored: (id, name) {
+      // Ne pas bloquer la réception sur une demande de permission Android.
+      unawaited(alerts.received(id, name).catchError((Object _) {}));
+    },
   );
 });
 

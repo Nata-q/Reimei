@@ -17,6 +17,7 @@ class HomeScreen extends ConsumerWidget {
     final identityAsync = ref.watch(localIdentityProvider);
     final checkinAsync = ref.watch(latestCheckinProvider);
     final tickerMessages = ref.watch(tickerMessagesProvider);
+    final unread = ref.watch(unreadMessagesCountProvider).asData?.value ?? 0;
     final theme = Theme.of(context);
     final displayName = identityAsync.maybeWhen(
       data: (identity) => identity.displayName,
@@ -119,7 +120,9 @@ class HomeScreen extends ConsumerWidget {
                 _ShortcutCard(
                   icon: Icons.chat_bubble_outline,
                   title: 'Messages',
-                  subtitle: 'Conversations locales, même hors réseau',
+                  subtitle: unread > 0
+                      ? '$unread non ${unread == 1 ? 'lu' : 'lus'}'
+                      : 'Conversations locales, même hors réseau',
                   onTap: () => context.go('/messages'),
                 ),
                 const SizedBox(height: 10),

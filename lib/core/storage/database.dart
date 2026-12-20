@@ -53,6 +53,8 @@ class Messages extends Table {
   /// 0 = normal, 1 = urgence
   IntColumn get priority => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
+  /// Lecture locale uniquement : jamais envoyée au contact.
+  DateTimeColumn get readAt => dateTime().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -178,7 +180,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -218,6 +220,13 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 9) {
             await migrator.createTable(outboxPackets);
+          }
+          if (from < 10) {
+            await migrator.addColumn(messages, messages.readAt);
+            // L'historique déjà présent ne devient pas soudainement non lu.
+            await customStatement(
+              'UPDATE messages SET read_at = created_at',
+            );
           }
         },
         beforeOpen: (details) async {

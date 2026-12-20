@@ -480,6 +480,7 @@ void main() {
         await repo.sendMessage(conversation, plaintext);
         stored = (await repo.getMessages(conversation)).single;
         await old.customStatement('DROP TABLE outbox_packets');
+        await old.customStatement('ALTER TABLE messages DROP COLUMN read_at');
         await old.customStatement('PRAGMA user_version = 8');
       } finally {
         await old.close();

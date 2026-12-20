@@ -77,6 +77,7 @@ void main() {
           'delivery_state',
           'priority',
           'created_at',
+          'read_at',
         ]),
       );
     },
@@ -248,6 +249,7 @@ void main() {
           'ALTER TABLE conversations DROP COLUMN contact_id',
         );
         await old.customStatement('DROP TABLE outbox_packets');
+        await old.customStatement('ALTER TABLE messages DROP COLUMN read_at');
         await old.customStatement('PRAGMA user_version = 7');
       } finally {
         await old.close();

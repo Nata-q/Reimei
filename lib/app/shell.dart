@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/providers.dart';
 
 /// Coque principale : barre de navigation basse + contenu des branches.
 ///
 /// Les routes enfants sont fournies par [StatefulNavigationShell] (go_router).
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
@@ -47,7 +50,14 @@ class AppShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadMessagesCountProvider).asData?.value ?? 0;
+    Widget icon(_NavDest destination, {bool selected = false}) {
+      final child = Icon(selected ? destination.selected : destination.icon);
+      if (destination.label != 'Messages' || unread == 0) return child;
+      return Badge(label: Text('$unread'), child: child);
+    }
+
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
@@ -57,8 +67,8 @@ class AppShell extends StatelessWidget {
         destinations: [
           for (final d in _destinations)
             NavigationDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selected),
+              icon: icon(d),
+              selectedIcon: icon(d, selected: true),
               label: d.label,
             ),
         ],

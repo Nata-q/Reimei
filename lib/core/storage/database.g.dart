@@ -1214,6 +1214,15 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _readAtMeta = const VerificationMeta('readAt');
+  @override
+  late final GeneratedColumn<DateTime> readAt = GeneratedColumn<DateTime>(
+    'read_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1223,6 +1232,7 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     deliveryState,
     priority,
     createdAt,
+    readAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1291,6 +1301,12 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('read_at')) {
+      context.handle(
+        _readAtMeta,
+        readAt.isAcceptableOrUnknown(data['read_at']!, _readAtMeta),
+      );
+    }
     return context;
   }
 
@@ -1328,6 +1344,10 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      readAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}read_at'],
+      ),
     );
   }
 
@@ -1349,6 +1369,9 @@ class Message extends DataClass implements Insertable<Message> {
   /// 0 = normal, 1 = urgence
   final int priority;
   final DateTime createdAt;
+
+  /// Lecture locale uniquement : jamais envoyée au contact.
+  final DateTime? readAt;
   const Message({
     required this.id,
     required this.conversationId,
@@ -1357,6 +1380,7 @@ class Message extends DataClass implements Insertable<Message> {
     required this.deliveryState,
     required this.priority,
     required this.createdAt,
+    this.readAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1368,6 +1392,9 @@ class Message extends DataClass implements Insertable<Message> {
     map['delivery_state'] = Variable<int>(deliveryState);
     map['priority'] = Variable<int>(priority);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || readAt != null) {
+      map['read_at'] = Variable<DateTime>(readAt);
+    }
     return map;
   }
 
@@ -1380,6 +1407,9 @@ class Message extends DataClass implements Insertable<Message> {
       deliveryState: Value(deliveryState),
       priority: Value(priority),
       createdAt: Value(createdAt),
+      readAt: readAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(readAt),
     );
   }
 
@@ -1396,6 +1426,7 @@ class Message extends DataClass implements Insertable<Message> {
       deliveryState: serializer.fromJson<int>(json['deliveryState']),
       priority: serializer.fromJson<int>(json['priority']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      readAt: serializer.fromJson<DateTime?>(json['readAt']),
     );
   }
   @override
@@ -1409,6 +1440,7 @@ class Message extends DataClass implements Insertable<Message> {
       'deliveryState': serializer.toJson<int>(deliveryState),
       'priority': serializer.toJson<int>(priority),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'readAt': serializer.toJson<DateTime?>(readAt),
     };
   }
 
@@ -1420,6 +1452,7 @@ class Message extends DataClass implements Insertable<Message> {
     int? deliveryState,
     int? priority,
     DateTime? createdAt,
+    Value<DateTime?> readAt = const Value.absent(),
   }) => Message(
     id: id ?? this.id,
     conversationId: conversationId ?? this.conversationId,
@@ -1428,6 +1461,7 @@ class Message extends DataClass implements Insertable<Message> {
     deliveryState: deliveryState ?? this.deliveryState,
     priority: priority ?? this.priority,
     createdAt: createdAt ?? this.createdAt,
+    readAt: readAt.present ? readAt.value : this.readAt,
   );
   Message copyWithCompanion(MessagesCompanion data) {
     return Message(
@@ -1444,6 +1478,7 @@ class Message extends DataClass implements Insertable<Message> {
           : this.deliveryState,
       priority: data.priority.present ? data.priority.value : this.priority,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      readAt: data.readAt.present ? data.readAt.value : this.readAt,
     );
   }
 
@@ -1456,7 +1491,8 @@ class Message extends DataClass implements Insertable<Message> {
           ..write('ciphertext: $ciphertext, ')
           ..write('deliveryState: $deliveryState, ')
           ..write('priority: $priority, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('readAt: $readAt')
           ..write(')'))
         .toString();
   }
@@ -1470,6 +1506,7 @@ class Message extends DataClass implements Insertable<Message> {
     deliveryState,
     priority,
     createdAt,
+    readAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -1481,7 +1518,8 @@ class Message extends DataClass implements Insertable<Message> {
           $driftBlobEquality.equals(other.ciphertext, this.ciphertext) &&
           other.deliveryState == this.deliveryState &&
           other.priority == this.priority &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.readAt == this.readAt);
 }
 
 class MessagesCompanion extends UpdateCompanion<Message> {
@@ -1492,6 +1530,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
   final Value<int> deliveryState;
   final Value<int> priority;
   final Value<DateTime> createdAt;
+  final Value<DateTime?> readAt;
   final Value<int> rowid;
   const MessagesCompanion({
     this.id = const Value.absent(),
@@ -1501,6 +1540,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     this.deliveryState = const Value.absent(),
     this.priority = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.readAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MessagesCompanion.insert({
@@ -1511,6 +1551,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     this.deliveryState = const Value.absent(),
     this.priority = const Value.absent(),
     required DateTime createdAt,
+    this.readAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        conversationId = Value(conversationId),
@@ -1525,6 +1566,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     Expression<int>? deliveryState,
     Expression<int>? priority,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? readAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1535,6 +1577,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
       if (deliveryState != null) 'delivery_state': deliveryState,
       if (priority != null) 'priority': priority,
       if (createdAt != null) 'created_at': createdAt,
+      if (readAt != null) 'read_at': readAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1547,6 +1590,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     Value<int>? deliveryState,
     Value<int>? priority,
     Value<DateTime>? createdAt,
+    Value<DateTime?>? readAt,
     Value<int>? rowid,
   }) {
     return MessagesCompanion(
@@ -1557,6 +1601,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
       deliveryState: deliveryState ?? this.deliveryState,
       priority: priority ?? this.priority,
       createdAt: createdAt ?? this.createdAt,
+      readAt: readAt ?? this.readAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1585,6 +1630,9 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (readAt.present) {
+      map['read_at'] = Variable<DateTime>(readAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1601,6 +1649,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
           ..write('deliveryState: $deliveryState, ')
           ..write('priority: $priority, ')
           ..write('createdAt: $createdAt, ')
+          ..write('readAt: $readAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5081,26 +5130,30 @@ typedef $$ConversationsTableProcessedTableManager =
       Conversation,
       PrefetchHooks Function({bool messagesRefs})
     >;
-typedef $$MessagesTableCreateCompanionBuilder = MessagesCompanion Function({
-  required String id,
-  required String conversationId,
-  required String senderId,
-  required Uint8List ciphertext,
-  Value<int> deliveryState,
-  Value<int> priority,
-  required DateTime createdAt,
-  Value<int> rowid,
-});
-typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
-  Value<String> id,
-  Value<String> conversationId,
-  Value<String> senderId,
-  Value<Uint8List> ciphertext,
-  Value<int> deliveryState,
-  Value<int> priority,
-  Value<DateTime> createdAt,
-  Value<int> rowid,
-});
+typedef $$MessagesTableCreateCompanionBuilder =
+    MessagesCompanion Function({
+      required String id,
+      required String conversationId,
+      required String senderId,
+      required Uint8List ciphertext,
+      Value<int> deliveryState,
+      Value<int> priority,
+      required DateTime createdAt,
+      Value<DateTime?> readAt,
+      Value<int> rowid,
+    });
+typedef $$MessagesTableUpdateCompanionBuilder =
+    MessagesCompanion Function({
+      Value<String> id,
+      Value<String> conversationId,
+      Value<String> senderId,
+      Value<Uint8List> ciphertext,
+      Value<int> deliveryState,
+      Value<int> priority,
+      Value<DateTime> createdAt,
+      Value<DateTime?> readAt,
+      Value<int> rowid,
+    });
 
 final class $$MessagesTableReferences
     extends BaseReferences<_$AppDatabase, $MessagesTable, Message> {
@@ -5180,6 +5233,11 @@ class $$MessagesTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get readAt => $composableBuilder(
+    column: $table.readAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5271,6 +5329,11 @@ class $$MessagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get readAt => $composableBuilder(
+    column: $table.readAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ConversationsTableOrderingComposer get conversationId {
     final $$ConversationsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -5325,6 +5388,9 @@ class $$MessagesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get readAt =>
+      $composableBuilder(column: $table.readAt, builder: (column) => column);
 
   $$ConversationsTableAnnotationComposer get conversationId {
     final $$ConversationsTableAnnotationComposer composer = $composerBuilder(
@@ -5410,6 +5476,7 @@ class $$MessagesTableTableManager
                 Value<int> deliveryState = const Value.absent(),
                 Value<int> priority = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> readAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion(
                 id: id,
@@ -5419,6 +5486,7 @@ class $$MessagesTableTableManager
                 deliveryState: deliveryState,
                 priority: priority,
                 createdAt: createdAt,
+                readAt: readAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5430,6 +5498,7 @@ class $$MessagesTableTableManager
                 Value<int> deliveryState = const Value.absent(),
                 Value<int> priority = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime?> readAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion.insert(
                 id: id,
@@ -5439,6 +5508,7 @@ class $$MessagesTableTableManager
                 deliveryState: deliveryState,
                 priority: priority,
                 createdAt: createdAt,
+                readAt: readAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5473,15 +5543,17 @@ class $$MessagesTableTableManager
                         >
                       >(state) {
                         if (conversationId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.conversationId,
-                            referencedTable: $$MessagesTableReferences
-                                ._conversationIdTable(db),
-                            referencedColumn: $$MessagesTableReferences
-                                ._conversationIdTable(db)
-                                .id,
-                          ) as T;
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.conversationId,
+                                    referencedTable: $$MessagesTableReferences
+                                        ._conversationIdTable(db),
+                                    referencedColumn: $$MessagesTableReferences
+                                        ._conversationIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
                         }
 
                         return state;
@@ -5911,15 +5983,17 @@ class $$OutboxPacketsTableTableManager
                     >
                   >(state) {
                     if (messageId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.messageId,
-                        referencedTable: $$OutboxPacketsTableReferences
-                            ._messageIdTable(db),
-                        referencedColumn: $$OutboxPacketsTableReferences
-                            ._messageIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.messageId,
+                                referencedTable: $$OutboxPacketsTableReferences
+                                    ._messageIdTable(db),
+                                referencedColumn: $$OutboxPacketsTableReferences
+                                    ._messageIdTable(db)
+                                    .id,
+                              )
+                              as T;
                     }
 
                     return state;
@@ -6185,34 +6259,36 @@ typedef $$StoredResourceCategoriesTableProcessedTableManager =
       StoredResourceCategory,
       PrefetchHooks Function()
     >;
-typedef $$ResourcesTableCreateCompanionBuilder = ResourcesCompanion Function({
-  required String id,
-  required int kind,
-  required int category,
-  Value<String> categoryId,
-  required String title,
-  Value<String?> notes,
-  Value<String?> approxLocationLabel,
-  Value<int> quantity,
-  Value<int> status,
-  required DateTime createdAt,
-  Value<DateTime?> updatedAt,
-  Value<int> rowid,
-});
-typedef $$ResourcesTableUpdateCompanionBuilder = ResourcesCompanion Function({
-  Value<String> id,
-  Value<int> kind,
-  Value<int> category,
-  Value<String> categoryId,
-  Value<String> title,
-  Value<String?> notes,
-  Value<String?> approxLocationLabel,
-  Value<int> quantity,
-  Value<int> status,
-  Value<DateTime> createdAt,
-  Value<DateTime?> updatedAt,
-  Value<int> rowid,
-});
+typedef $$ResourcesTableCreateCompanionBuilder =
+    ResourcesCompanion Function({
+      required String id,
+      required int kind,
+      required int category,
+      Value<String> categoryId,
+      required String title,
+      Value<String?> notes,
+      Value<String?> approxLocationLabel,
+      Value<int> quantity,
+      Value<int> status,
+      required DateTime createdAt,
+      Value<DateTime?> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ResourcesTableUpdateCompanionBuilder =
+    ResourcesCompanion Function({
+      Value<String> id,
+      Value<int> kind,
+      Value<int> category,
+      Value<String> categoryId,
+      Value<String> title,
+      Value<String?> notes,
+      Value<String?> approxLocationLabel,
+      Value<int> quantity,
+      Value<int> status,
+      Value<DateTime> createdAt,
+      Value<DateTime?> updatedAt,
+      Value<int> rowid,
+    });
 
 class $$ResourcesTableFilterComposer
     extends Composer<_$AppDatabase, $ResourcesTable> {
@@ -6864,24 +6940,26 @@ typedef $$HouseholdSettingsTableProcessedTableManager =
       HouseholdSetting,
       PrefetchHooks Function()
     >;
-typedef $$CheckinsTableCreateCompanionBuilder = CheckinsCompanion Function({
-  required String id,
-  required String identityId,
-  required int status,
-  Value<String?> approxLocationLabel,
-  Value<String?> note,
-  required DateTime updatedAt,
-  Value<int> rowid,
-});
-typedef $$CheckinsTableUpdateCompanionBuilder = CheckinsCompanion Function({
-  Value<String> id,
-  Value<String> identityId,
-  Value<int> status,
-  Value<String?> approxLocationLabel,
-  Value<String?> note,
-  Value<DateTime> updatedAt,
-  Value<int> rowid,
-});
+typedef $$CheckinsTableCreateCompanionBuilder =
+    CheckinsCompanion Function({
+      required String id,
+      required String identityId,
+      required int status,
+      Value<String?> approxLocationLabel,
+      Value<String?> note,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$CheckinsTableUpdateCompanionBuilder =
+    CheckinsCompanion Function({
+      Value<String> id,
+      Value<String> identityId,
+      Value<int> status,
+      Value<String?> approxLocationLabel,
+      Value<String?> note,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
 
 class $$CheckinsTableFilterComposer
     extends Composer<_$AppDatabase, $CheckinsTable> {

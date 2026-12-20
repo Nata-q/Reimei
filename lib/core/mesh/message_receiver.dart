@@ -20,12 +20,14 @@ class MessageReceiver {
     this._identity, {
     CryptoService? crypto,
     this.onUnknownKey,
+    this.onStored,
   }) : _crypto = crypto ?? CryptoService();
 
   final AppDatabase _db;
   final IdentityRepository _identity;
   final CryptoService _crypto;
   final void Function()? onUnknownKey;
+  final void Function(String conversationId, String contactName)? onStored;
   final _ignored = <String>{};
   Future<void> _tail = Future.value();
   static const _uuid = Uuid();
@@ -70,7 +72,8 @@ class MessageReceiver {
       _remember(ignoredId);
       return ReceiveResult.ignored;
     }
-    return _db.transaction(() async {
+    String? storedConversationId;
+    final result = await _db.transaction(() async {
       if (await _exists(packet.id)) return ReceiveResult.duplicate;
       final stillKnown =
           await (_db.select(_db.storedContacts)..where(
@@ -113,8 +116,18 @@ class MessageReceiver {
             ..where((t) => t.id.equals(conversationId)))
           .write(ConversationsCompanion(updatedAt: Value(now)));
       // Aucun OutboxPacket : un message reçu n'est jamais relayé.
+      storedConversationId = conversationId;
       return ReceiveResult.stored;
     });
+    if (result == ReceiveResult.stored) {
+      try {
+        onStored?.call(storedConversationId!, contact.displayName);
+      } catch (_) {
+        // Le message est déjà enregistré : une alerte ne doit pas annuler
+        // la réception ni exposer le contenu dans les logs.
+      }
+    }
+    return result;
   }
 
   Future<bool> _exists(String id) async =>

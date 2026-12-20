@@ -122,6 +122,7 @@ flutter run -d chrome
 L’identité locale est créée au premier lancement : la clé publique et l’empreinte sont dans Drift, la graine privée est dans le secure storage, et le nom se change dans Paramètres.
 Les contacts sont locaux, ajoutés à la main et vérifiables par empreinte ; pas de QR.
 Les messages chiffrés passent par la file locale persistante : Bluetooth LE Android à un saut, transport simulé sur Web/iOS ; sans relais, sans multi-hop.
+Les messages reçus non lus sont comptés en direct dans l’accueil et la navigation ; ouvrir le fil les marque lus localement et retire son alerte. Android propose une seule fois la permission de notification au premier message reçu : seul le nom du contact est affiché, jamais le contenu. Aucun service permanent ni alerte garantie lorsque l’application est complètement fermée.
 
 ### Bluetooth Android — premier essai matériel à effectuer
 
