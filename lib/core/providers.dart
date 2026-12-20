@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'crypto/crypto_service.dart';
 import 'mesh/mesh_transport.dart';
+import 'mesh/outbox_worker.dart';
 import 'mesh/stub_mesh_transport.dart';
 import 'models/identity.dart';
 import 'models/ticker_message.dart';
@@ -10,6 +13,7 @@ import 'storage/contacts_repository.dart';
 import 'storage/database.dart';
 import 'storage/identity_repository.dart';
 import 'storage/messages_repository.dart';
+import 'storage/outbox_repository.dart';
 import 'storage/private_key_store.dart';
 import 'storage/personal_stock_repository.dart';
 import 'storage/resources_repository.dart';
@@ -36,12 +40,21 @@ final conversationsProvider = FutureProvider<List<Conversation>>((ref) {
 });
 
 /// Auto-dispose : ne pas conserver le texte déchiffré après fermeture du fil.
-final conversationViewProvider =
-    FutureProvider.autoDispose.family<ConversationView, String>((ref, id) {
-  ref.watch(contactsProvider);
-  ref.watch(localIdentityProvider);
-  return ref.watch(messagesRepositoryProvider).readConversation(id);
-});
+final conversationMessagesProvider = StreamProvider.autoDispose
+    .family<List<Message>, String>((ref, id) {
+      final db = ref.watch(appDatabaseProvider);
+      return (db.select(
+        db.messages,
+      )..where((t) => t.conversationId.equals(id))).watch();
+    });
+
+final conversationViewProvider = FutureProvider.autoDispose
+    .family<ConversationView, String>((ref, id) {
+      ref.watch(contactsProvider);
+      ref.watch(localIdentityProvider);
+      ref.watch(conversationMessagesProvider(id));
+      return ref.watch(messagesRepositoryProvider).readConversation(id);
+    });
 
 final resourcesRepositoryProvider = Provider<ResourcesRepository>((ref) {
   return ResourcesRepository(ref.watch(appDatabaseProvider));
@@ -51,7 +64,9 @@ final resourcesProvider = FutureProvider<List<Resource>>((ref) {
   return ref.watch(resourcesRepositoryProvider).getAll();
 });
 
-final personalStockRepositoryProvider = Provider<PersonalStockRepository>((ref) {
+final personalStockRepositoryProvider = Provider<PersonalStockRepository>((
+  ref,
+) {
   return PersonalStockRepository(ref.watch(appDatabaseProvider));
 });
 
@@ -59,10 +74,11 @@ final personalStockProvider = FutureProvider<PersonalStockSnapshot>((ref) {
   return ref.watch(personalStockRepositoryProvider).load();
 });
 
-final resourceCategoriesProvider =
-    FutureProvider<List<StoredResourceCategory>>((ref) {
-  return ref.watch(resourcesRepositoryProvider).getCategories();
-});
+final resourceCategoriesProvider = FutureProvider<List<StoredResourceCategory>>(
+  (ref) {
+    return ref.watch(resourcesRepositoryProvider).getCategories();
+  },
+);
 
 final checkinsRepositoryProvider = Provider<CheckinsRepository>((ref) {
   return CheckinsRepository(ref.watch(appDatabaseProvider));
@@ -146,4 +162,38 @@ final meshTransportProvider = Provider<MeshTransport>((ref) {
   final stub = StubMeshTransport();
   ref.onDispose(stub.dispose);
   return stub;
+});
+
+final outboxRepositoryProvider = Provider<OutboxRepository>((ref) {
+  return OutboxRepository(ref.watch(appDatabaseProvider));
+});
+
+final outboxWorkerProvider = Provider<OutboxWorker>((ref) {
+  return OutboxWorker(
+    ref.watch(outboxRepositoryProvider),
+    ref.watch(meshTransportProvider),
+  );
+});
+
+/// Activé à la racine : reprise au lancement et après chaque mise en file.
+/// Observer les ids pending évite une boucle sur les compteurs d'échecs.
+final outboxStartupProvider = Provider<void>((ref) {
+  final worker = ref.watch(outboxWorkerProvider);
+  Future<void> flushSafely() async {
+    try {
+      await worker.flush();
+    } catch (_) {
+      // Une erreur de stockage ne doit pas faire tomber l'accueil.
+      // Les lignes persistées seront reprises au prochain lancement.
+    }
+  }
+
+  final subscription = ref
+      .watch(outboxRepositoryProvider)
+      .watchPendingIds()
+      .listen((ids) {
+        if (ids.isNotEmpty) unawaited(flushSafely());
+      }, onError: (Object _, StackTrace _) {});
+  ref.onDispose(subscription.cancel);
+  unawaited(flushSafely());
 });

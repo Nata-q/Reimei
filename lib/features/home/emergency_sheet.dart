@@ -70,7 +70,7 @@ class _EmergencySheetState extends ConsumerState<EmergencySheet> {
       messenger.showSnackBar(
         const SnackBar(
           content: Text(
-            'Alerte chiffrée enregistrée localement — non propagée.',
+            'Alerte chiffrée enregistrée dans la file d’envoi locale.',
           ),
         ),
       );
@@ -121,7 +121,7 @@ class _EmergencySheetState extends ConsumerState<EmergencySheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Choisis une conversation liée à un contact ou un contact enregistré. L’alerte sera chiffrée et enregistrée localement, sans propagation.',
+              'Choisis une conversation liée à un contact ou un contact enregistré. L’alerte sera chiffrée et mise en file. Transport local stub uniquement, sans Bluetooth.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: const Color(0xFFC5CAD3),
                 height: 1.4,

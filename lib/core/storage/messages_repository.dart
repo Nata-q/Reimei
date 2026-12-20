@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../crypto/crypto_service.dart';
+import '../models/message.dart';
 import 'database.dart';
 import 'identity_repository.dart';
 
@@ -39,7 +40,7 @@ class ConversationView {
   final List<ReadableMessage> messages;
 }
 
-/// Chiffrement via le CryptoService existant ; aucune propagation ici.
+/// Chiffrement via le CryptoService existant et mise en file atomique.
 class MessagesRepository {
   MessagesRepository(this._db, this._identity, {CryptoService? crypto})
     : _crypto = crypto ?? CryptoService();
@@ -205,9 +206,22 @@ class MessagesRepository {
               conversationId: conversationId,
               senderId: identity.id,
               ciphertext: ciphertext,
-              deliveryState: const Value(0),
+              deliveryState: Value(MessageDeliveryState.pending.index),
               priority: Value(priority),
               createdAt: now,
+            ),
+          );
+
+      await _db
+          .into(_db.outboxPackets)
+          .insert(
+            OutboxPacketsCompanion.insert(
+              id: id,
+              messageId: id,
+              type: 'message',
+              payload: ciphertext,
+              createdAt: now,
+              updatedAt: now,
             ),
           );
 

@@ -5,18 +5,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reimei/app/theme.dart';
+import 'package:reimei/core/mesh/outbox_worker.dart';
+import 'package:reimei/core/models/message.dart';
 import 'package:reimei/core/providers.dart';
 import 'package:reimei/core/storage/database.dart';
 import 'package:reimei/core/storage/messages_repository.dart';
 import 'package:reimei/features/messages/conversation_screen.dart';
 
 void main() {
-  for (final legacy in [true, false]) {
+  for (final (legacy, delivery) in [
+    (true, MessageDeliveryState.pending),
+    (false, MessageDeliveryState.pending),
+    (false, MessageDeliveryState.queued),
+    (false, MessageDeliveryState.failed),
+  ]) {
     testWidgets(
       legacy
           ? 'ancien message marqué et fil en lecture seule'
-          : 'texte en mémoire, avertissement et statut pending affichés',
+          : 'texte en mémoire, avertissement et statut ${delivery.name}',
       (tester) async {
+        final worker = _RetryWorker();
         final now = DateTime.now();
         final message = Message(
           id: 'm',
@@ -25,7 +33,7 @@ void main() {
           ciphertext: Uint8List.fromList(
             utf8.encode('OCTETS À NE PAS AFFICHER'),
           ),
-          deliveryState: 0,
+          deliveryState: delivery.index,
           priority: 0,
           createdAt: now,
         );
@@ -55,6 +63,7 @@ void main() {
           ProviderScope(
             overrides: [
               conversationViewProvider('c').overrideWith((ref) async => view),
+              outboxWorkerProvider.overrideWithValue(worker),
             ],
             child: MaterialApp(
               theme: ReimeiTheme.dark,
@@ -73,10 +82,31 @@ void main() {
           expect(send.onPressed, null);
         } else {
           expect(find.text(unverifiedKeyWarning), findsOneWidget);
-          expect(find.text('En attente · non propagé'), findsOneWidget);
+          final label = switch (delivery) {
+            MessageDeliveryState.pending => 'En attente d’envoi',
+            MessageDeliveryState.queued => 'Remis au réseau local',
+            MessageDeliveryState.failed => 'Échec d’envoi',
+            MessageDeliveryState.delivered => throw StateError('hors scénario'),
+          };
+          expect(find.text(label), findsOneWidget);
+          if (delivery == MessageDeliveryState.failed) {
+            await tester.tap(find.text('Réessayer'));
+            await tester.pumpAndSettle();
+            expect(worker.retried, 'm');
+          } else {
+            expect(find.text('Réessayer'), findsNothing);
+          }
           expect(send.onPressed, isNotNull);
         }
       },
     );
   }
+}
+
+class _RetryWorker implements OutboxWorker {
+  String? retried;
+  @override
+  Future<void> flush() async {}
+  @override
+  Future<void> retry(String id) async => retried = id;
 }
